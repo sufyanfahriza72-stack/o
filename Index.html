@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark" data-font="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MUSAFA Mobile" />
+  <title>MUSAFA Mobile — Sistem Manajemen Agenda dan Tugas</title>
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+  <link rel="icon" type="image/jpeg" href="https://drive.google.com/thumbnail?id=1v9XLw_NjWKP9zdtIgREkPYmgakhKMq_n&sz=w256" />
+  <link rel="apple-touch-icon" href="https://drive.google.com/thumbnail?id=1v9XLw_NjWKP9zdtIgREkPYmgakhKMq_n&sz=w256" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRCode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- html2pdf.js untuk Export Notulensi PDF Presisi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-primary: #090e1a;
+      --bg-secondary: #111827;
+      --bg-card: #162033;
+      --bg-card-hover: #1e293b;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #26334d;
+      --accent-primary: #2563eb;
+      --accent-gold: #eab308;
+      --input-bg: #0f172a;
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --accent-primary: #1d4ed8;
+      --accent-gold: #ca8a04;
+      --input-bg: #f8fafc;
+      --shadow-card: 0 8px 20px -4px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Ukuran Font Dinamis */
+    html[data-font="sm"] { font-size: 13.5px; }
+    html[data-font="md"] { font-size: 15px; }
+    html[data-font="lg"] { font-size: 17px; }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .app-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-card);
+      border-radius: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .app-input {
+      background-color: var(--input-bg);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .app-input:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    /* Anti-Screenshot / Anti-Download Proteksi Halaman TTE */
+    .tte-protected {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .tte-protected img {
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+
+    /* Calendar Grid */
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.65rem;
+      cursor: pointer;
+      position: relative;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .cal-day:hover { border-color: var(--accent-primary); }
+    .cal-day.blocked-agenda {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(234, 179, 8, 0.22));
+      border: 1px solid rgba(239, 68, 68, 0.65);
+    }
+    .cal-day.selected-day {
+      background-color: var(--accent-primary) !important;
+      color: #ffffff !important;
+    }
+    .cal-day.today-ring {
+      box-shadow: inset 0 0 0 2px #eab308;
+    }
+
+    /* Bottom & Side Navigation */
+    .nav-item.active {
+      background-color: rgba(37, 99, 235, 0.18);
+      color: #3b82f6;
+      border-color: rgba(59, 130, 246, 0.45);
+      font-weight: 700;
+    }
+    html[data-theme="light"] .nav-item.active {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    /* PDF Template Hidden Render Area */
+    #pdf-render-sandbox {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 794px; /* A4 width in px at 96dpi */
+      background: #ffffff;
+      color: #000000;
+    }
+
+    @media print {
+      body.tte-active * { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BANNER FULLSCREEN OTOMATIS -->
+  <div id="fullscreen-hint" class="hidden fixed top-2 right-2 z-50 bg-blue-600/95 text-white text-xs px-3 py-1.5 rounded-full shadow-lg flex items-center gap-2 cursor-pointer" onclick="requestAppFullscreen()">
+    <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+    <span>Aktifkan Layar Penuh</span>
+  </div>
+
+  <!-- MODAL ALARM / NOTIFIKASI JATUH TEMPO 1 JAM SEBELUMNYA -->
+  <div id="alarm-modal" class="hidden fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-card max-w-md w-full p-6 border-2 border-amber-500 animate-bounce">
+      <div class="flex items-center gap-3 text-amber-400 mb-3">
+        <div class="p-3 rounded-full bg-amber-500/20">
+          <i data-lucide="bell-ring" class="w-7 h-7"></i>
+        </div>
+        <div>
+          <h3 class="font-extrabold text-lg uppercase tracking-wide">Peringatan Jatuh Tempo (H-1 Jam)</h3>
+          <p class="text-xs opacity-80">Sistem Alarm Otomatis MUSAFA Mobile</p>
+        </div>
+      </div>
+      <div id="alarm-content" class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-sm space-y-1 mb-5"></div>
+      <button onclick="dismissAlarm()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition">
+        Matikan Alarm & Mengerti
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL VERIFIKASI PIN ("FT" - Tidak pernah ditampilkan di UI) -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-card max-w-sm w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-blue-600/20 text-blue-500">
+            <i data-lucide="shield-lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base">Otorisasi Keamanan</h3>
+            <p class="text-xs" style="color: var(--text-muted)">Masukkan PIN Akses Administrator</p>
+          </div>
+        </div>
+        <button onclick="closePinModal()" class="p-1.5 rounded-lg hover:bg-slate-500/20">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitPinVerification(event)" class="space-y-4">
+        <div class="relative">
+          <input type="password" id="pin-input-field" class="app-input text-center tracking-[0.4em] font-bold text-lg uppercase" placeholder="••••" autocomplete="off" required />
+          <button type="button" onclick="togglePasswordVisibility('pin-input-field', 'pin-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 opacity-70 hover:opacity-100">
+            <i id="pin-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="pin-error-msg" class="hidden text-xs text-rose-500 font-semibold text-center">PIN Otorisasi salah. Akses ditolak.</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition">
+          Verifikasi PIN
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TANDA TANGAN NOTULENSI (Muncul setelah klik Download PDF) -->
+  <div id="notulensi-sign-modal" class="hidden fixed inset-0 z-[95] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-card max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-lg flex items-center gap-2">
+          <i data-lucide="pen-tool" class="w-5 h-5 text-blue-500"></i>
+          <span>Pengesahan & Tanda Tangan PDF</span>
+        </h3>
+        <button onclick="closeNotulensiSignModal()" class="p-1.5 rounded-lg hover:bg-slate-500/20">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs mb-4" style="color: var(--text-muted)">
+        Lengkapi tanda tangan/paraf pengesahan dan verifikasi untuk mengunduh PDF Notulensi resmi dengan QR TTE aktif.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama Penandatangan</label>
+          <input type="text" id="notulensi-signer-name" class="app-input" value="Muhammad Sufyan Fahriza" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Jabatan</label>
+          <input type="text" id="notulensi-signer-role" class="app-input" value="Eselon III (Pejabat Rohis)" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold">Goresan Tanda Tangan / Paraf Pengesahan</label>
+            <button type="button" onclick="clearSignaturePad()" class="text-xs text-rose-400 hover:underline">Bersihkan</button>
+          </div>
+          <canvas id="signature-pad" width="380" height="120" class="w-full rounded-xl border bg-white cursor-crosshair touch-none" style="border-color: var(--border-color)"></canvas>
+        </div>
+        <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase font-bold text-blue-400">Token TTE Tersemat Otomatis</p>
+            <p id="modal-tte-token-preview" class="mono font-extrabold text-base tracking-widest">------</p>
+          </div>
+          <i data-lucide="qr-code" class="w-7 h-7 text-blue-400"></i>
+        </div>
+        <button type="button" onclick="confirmAndDownloadNotulensiPdf()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2 transition">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span>Setujui & Download PDF Otomatis</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       1. HALAMAN LOGIN
+       ===================================================================== -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950">
+    <div class="w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-3xl p-8 shadow-2xl text-slate-100">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-amber-400/80 shadow-lg mb-4 bg-slate-800 flex items-center justify-center">
+          <img src="https://drive.google.com/thumbnail?id=1v9XLw_NjWKP9zdtIgREkPYmgakhKMq_n&sz=w400"
+               onerror="this.src='https://ui-avatars.com/api/?name=MUSAFA&background=1e3a8a&color=eab308&size=200&bold=true'"
+               alt="Logo MUSAFA" class="w-full h-full object-cover" />
+        </div>
+        <span class="px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
+          MUSAFA MOBILE
+        </span>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">SILAHKAN LOGIN</h1>
+        <p class="text-xs text-slate-400 mt-1">Sistem Manajemen Agenda dan Tugas Terintegrasi</p>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Username / Kode Akses</label>
+          <div class="relative">
+            <input type="password" id="login-username"
+                   class="w-full px-4 py-3 pr-11 rounded-xl bg-slate-950/90 border border-slate-700 text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                   placeholder="Masukkan username rahasia..." autocomplete="off" required />
+            <button type="button" onclick="togglePasswordVisibility('login-username', 'login-eye-icon')"
+                    class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                    title="Lihat / Sembunyikan Username">
+              <i id="login-eye-icon" data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+
+        <p id="login-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg p-2.5 text-center font-medium">
+          Username tidak valid. Silakan periksa kembali atau gunakan Mode Tamu.
+        </p>
+
+        <button type="submit"
+                class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-lg shadow-blue-600/30 transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Masuk Administrator</span>
+        </button>
+      </form>
+
+      <div class="relative my-5 flex items-center justify-center">
+        <div class="border-t border-slate-800 w-full"></div>
+        <span class="bg-slate-900 px-3 text-[11px] uppercase tracking-wider text-slate-500">atau</span>
+        <div class="border-t border-slate-800 w-full"></div>
+      </div>
+
+      <button type="button" onclick="loginAsGuest()"
+              class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition flex items-center justify-center gap-2">
+        <i data-lucide="user-check" class="w-4 h-4 text-amber-400"></i>
+        <span>Masuk Mode Tamu (Hanya Dashboard)</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       APLIKASI UTAMA (SETELAH LOGIN / MODE TAMU)
+       ===================================================================== -->
+  <div id="main-app" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 border-r z-30 p-4" style="background-color: var(--bg-secondary); border-color: var(--border-color)">
+      <div class="flex items-center gap-3 pb-4 mb-4 border-b" style="border-color: var(--border-color)">
+        <img src="https://drive.google.com/thumbnail?id=1v9XLw_NjWKP9zdtIgREkPYmgakhKMq_n&sz=w200"
+             onerror="this.src='https://ui-avatars.com/api/?name=MUSAFA&background=1e3a8a&color=eab308&size=128'"
+             alt="Logo" class="w-12 h-12 rounded-xl object-cover border border-amber-500/60 shrink-0" />
+        <div class="min-w-0">
+          <h2 class="font-extrabold text-sm tracking-tight leading-tight">MUSAFA Mobile</h2>
+          <p class="text-[11px] leading-snug" style="color: var(--text-muted)">Sistem Managemen Agenda dan Tugas</p>
+        </div>
+      </div>
+
+      <nav id="desktop-nav" class="flex-1 space-y-1.5 overflow-y-auto pr-1"></nav>
+
+      <div class="pt-3 mt-3 border-t space-y-2" style="border-color: var(--border-color)">
+        <button id="pwa-install-btn-desktop" onclick="installPWA()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow hover:opacity-95 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download PWA (Aplikasi)</span>
+        </button>
+        <div class="flex items-center justify-between text-[11px] px-1" style="color: var(--text-muted)">
+          <span id="role-badge-desktop" class="font-semibold">Mode: Admin</span>
+          <span id="sync-indicator-desktop" class="flex items-center gap-1 text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Sheets Live
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-h-screen pb-20 lg:pb-6">
+
+      <!-- TOP HEADER BAR -->
+      <header class="sticky top-0 z-20 backdrop-blur-md border-b px-4 py-3 flex items-center justify-between gap-3" style="background-color: color-mix(in srgb, var(--bg-secondary) 88%, transparent); border-color: var(--border-color)">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="https://drive.google.com/thumbnail?id=1v9XLw_NjWKP9zdtIgREkPYmgakhKMq_n&sz=w200"
+               onerror="this.src='https://ui-avatars.com/api/?name=MUSAFA&background=1e3a8a&color=eab308&size=128'"
+               alt="Logo MUSAFA" class="w-10 h-10 rounded-xl object-cover border border-amber-500/60 shrink-0" />
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-sm sm:text-base leading-tight truncate">MUSAFA Mobile</h1>
+            <p class="text-[11px] sm:text-xs truncate" style="color: var(--text-muted)">Sistem Managemen Agenda dan Tugas</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="syncAllData(true)" title="Sinkronisasi Google Spreadsheet" class="p-2 rounded-xl border hover:bg-blue-500/10 transition" style="border-color: var(--border-color)">
+            <i id="sync-icon" data-lucide="refresh-cw" class="w-4 h-4 text-blue-500"></i>
+          </button>
+          <button onclick="installPWA()" class="lg:hidden px-2.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">PWA</span>
+          </button>
+          <button onclick="navigateTo('setting')" class="p-2 rounded-xl border hover:bg-slate-500/10 transition" style="border-color: var(--border-color)" title="Pengaturan">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- =================================================================
+           VIEW: 2. DASHBOARD
+           ================================================================= -->
+      <main id="view-dashboard" class="page-view p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
+
+        <!-- Welcome & Live Clock Banner -->
+        <div class="app-card p-5 sm:p-6 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-indigo-950/80 border-blue-500/30 text-white">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 mb-2">
+                SELAMAT DATANG DI MUSAFA MOBILE
+              </span>
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Pusat Kendali Agenda & Akademik</h2>
+              <p id="live-date-display" class="text-xs sm:text-sm text-slate-300 mt-1 flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-4 h-4 text-amber-400"></i>
+                <span>Memuat hari dan tanggal...</span>
+              </p>
+            </div>
+            <div class="bg-slate-950/80 border border-slate-700/80 rounded-2xl px-5 py-3 text-center md:text-right shrink-0">
+              <div id="live-clock-display" class="mono text-2xl sm:text-3xl font-extrabold text-amber-400 tracking-wider">00:00:00</div>
+              <div class="text-[11px] text-slate-400 uppercase tracking-widest mt-0.5">Waktu Real-Time (WIB)</div>
+            </div>
+          </div>
+
+          <!-- Hitung Mundur Agenda Terdekat -->
+          <div class="mt-5 pt-4 border-t border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="p-2.5 rounded-xl bg-amber-500/20 text-amber-300 shrink-0">
+                <i data-lucide="timer" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Hitung Mundur Agenda Terdekat</p>
+                <p id="countdown-agenda-title" class="font-bold text-sm sm:text-base text-white">Memeriksa agenda terdekat...</p>
+                <p id="countdown-agenda-meta" class="text-xs text-slate-300"></p>
+              </div>
+            </div>
+            <div id="countdown-timer-boxes" class="flex items-center gap-2 mono">
+              <div class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-1.5 text-center">
+                <div id="cd-days" class="text-base sm:text-lg font-extrabold text-blue-400">00</div>
+                <div class="text-[10px] text-slate-400">HARI</div>
+              </div>
+              <div class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-1.5 text-center">
+                <div id="cd-hours" class="text-base sm:text-lg font-extrabold text-blue-400">00</div>
+                <div class="text-[10px] text-slate-400">JAM</div>
+              </div>
+              <div class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-1.5 text-center">
+                <div id="cd-mins" class="text-base sm:text-lg font-extrabold text-blue-400">00</div>
+                <div class="text-[10px] text-slate-400">MENIT</div>
+              </div>
+              <div class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-1.5 text-center">
+                <div id="cd-secs" class="text-base sm:text-lg font-extrabold text-amber-400">00</div>
+                <div class="text-[10px] text-slate-400">DETIK</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Baris 2: Kalender Interaktif & Detail Tanggal Terpilih -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 app-card p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-5 h-5 text-blue-500"></i>
+                <span id="calendar-month-label">Kalender Agenda</span>
+              </h3>
+              <div class="flex items-center gap-1">
+                <button onclick="changeCalendarMonth(-1)" class="p-1.5 rounded-lg border hover:bg-blue-500/10" style="border-color: var(--border-color)">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button onclick="resetCalendarToday()" class="px-2.5 py-1 text-xs font-semibold rounded-lg border hover:bg-blue-500/10" style="border-color: var(--border-color)">
+                  Hari Ini
+                </button>
+                <button onclick="changeCalendarMonth(1)" class="p-1.5 rounded-lg border hover:bg-blue-500/10" style="border-color: var(--border-color)">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold mb-2" style="color: var(--text-muted)">
+              <div class="text-rose-400">Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div class="text-blue-400">Sab</div>
+            </div>
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 text-xs"></div>
+
+            <div class="mt-4 pt-3 border-t flex flex-wrap items-center gap-3 text-[11px]" style="border-color: var(--border-color); color: var(--text-muted)">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-500/40 border border-red-500 inline-block"></span> Blok Full Day / Agenda</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> Tugas / Jadwal</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 app-card p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="list-checks" class="w-5 h-5 text-amber-500"></i>
+                <span>Agenda & Tugas Tanggal: <span id="selected-date-label" class="text-blue-500">-</span></span>
+              </h3>
+            </div>
+            <div id="selected-date-events" class="space-y-2.5 flex-1 overflow-y-auto max-h-80 pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Baris 3: Jadwal Pelajaran / Ujian Hari Ini & Besok -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Hari Ini -->
+          <div class="app-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-base flex items-center gap-2">
+                  <i data-lucide="book-open" class="w-5 h-5 text-emerald-500"></i>
+                  <span id="today-schedule-heading">Jadwal Pelajaran Hari Ini</span>
+                </h3>
+                <p id="today-schedule-sub" class="text-xs" style="color: var(--text-muted)">Otomatis hilang setelah jam selesai</p>
+              </div>
+              <span id="exam-mode-badge-today" class="hidden px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/40">
+                MODE UJIAN AKTIF
+              </span>
+            </div>
+            <div id="today-schedule-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Besok -->
+          <div class="app-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-base flex items-center gap-2">
+                  <i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-500"></i>
+                  <span id="tomorrow-schedule-heading">Jadwal Pelajaran Besok</span>
+                </h3>
+                <p id="tomorrow-schedule-sub" class="text-xs" style="color: var(--text-muted)">Persiapan mapel & tanda tugas aktif</p>
+              </div>
+              <span id="exam-mode-badge-tomorrow" class="hidden px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/40">
+                MODE UJIAN AKTIF
+              </span>
+            </div>
+            <div id="tomorrow-schedule-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Baris 4: Progres Tugas & Daftar Tugas Sekolah -->
+        <div class="app-card p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="graduation-cap" class="w-5 h-5 text-blue-500"></i>
+                <span>Tugas Sekolah & Progres Penyelesaian</span>
+              </h3>
+              <p class="text-xs" style="color: var(--text-muted)">Centang tugas untuk memperbarui progres secara otomatis ke Google Sheets</p>
+            </div>
+            <div class="flex items-center gap-3 min-w-[220px]">
+              <div class="flex-1 bg-slate-700/40 rounded-full h-3 overflow-hidden">
+                <div id="tugas-progress-bar" class="bg-gradient-to-r from-blue-500 to-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <span id="tugas-progress-text" class="mono font-bold text-xs">0% (0/0)</span>
+            </div>
+          </div>
+          <div id="dashboard-tugas-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Baris 5: Daftar Jadwal Agenda Terurut Prioritas & Jatuh Tempo Terdekat -->
+        <div class="app-card p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="briefcase" class="w-5 h-5 text-amber-500"></i>
+                <span>Daftar Jadwal Agenda (Urut Jatuh Tempo Terdekat & Prioritas)</span>
+              </h3>
+              <p class="text-xs" style="color: var(--text-muted)">Prioritas DINAS didahulukan, diikuti KHUSUS, dan UMUM</p>
+            </div>
+            <div class="flex gap-1.5 text-[11px] font-bold">
+              <span class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-400 border border-rose-500/30">DINAS</span>
+              <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30">KHUSUS</span>
+              <span class="px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-400 border border-blue-500/30">UMUM</span>
+            </div>
+          </div>
+          <div id="dashboard-agenda-list" class="space-y-3"></div>
+        </div>
+
+      </main>
+
+      <!-- =================================================================
+           VIEW: 3. INPUT JADWAL AGENDA
+           ================================================================= -->
+      <main id="view-agenda" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-6xl w-full mx-auto">
+        <div class="app-card p-5 sm:p-6">
+          <h2 class="text-lg font-extrabold flex items-center gap-2 mb-4">
+            <i data-lucide="calendar-plus" class="w-5 h-5 text-blue-500"></i>
+            <span id="agenda-form-title">Input Jadwal Agenda Baru</span>
+          </h2>
+          <form onsubmit="submitAgendaForm(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input type="hidden" id="agenda-id" />
+            <div>
+              <label class="block text-xs font-semibold mb-1">a. Judul Agenda *</label>
+              <input type="text" id="agenda-judul" class="app-input" placeholder="Contoh: Rapat Koordinasi Protokol Desa" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">b. Tanggal Agenda Masuk *</label>
+              <input type="date" id="agenda-tanggal-masuk" class="app-input" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">c. Lokasi Agenda *</label>
+              <input type="text" id="agenda-lokasi" class="app-input" placeholder="Contoh: Balai Desa / Zoom Meeting" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">d. Jatuh Tempo (Tanggal & Jam) *</label>
+              <input type="datetime-local" id="agenda-jatuh-tempo" class="app-input" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Opsi Durasi / Full Day (Blok Kalender Otomatis)</label>
+              <select id="agenda-durasi" class="app-input">
+                <option value="Sesuai Jam">Sesuai Jam (Non-Full Day)</option>
+                <option value="Full Day - 1 Hari">Full Day - 1 Hari</option>
+                <option value="Full Day - 2 Hari">Full Day - 2 Hari (Blok 2 Hari di Kalender)</option>
+                <option value="Full Day - 3 Hari">Full Day - 3 Hari (Blok 3 Hari di Kalender)</option>
+                <option value="Full Day - 1 Pekan">Full Day - 1 Pekan (Blok 7 Hari di Kalender)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">e. Prioritas Agenda *</label>
+              <select id="agenda-prioritas" class="app-input" required>
+                <option value="DINAS">DINAS (Prioritas Tertinggi)</option>
+                <option value="KHUSUS">KHUSUS (Prioritas Menengah)</option>
+                <option value="UMUM">UMUM (Prioritas Standar)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">g. Status Agenda *</label>
+              <select id="agenda-status" class="app-input" onchange="toggleDisposisiField()">
+                <option value="Agendakan">Agendakan</option>
+                <option value="Disposisi">Disposisi</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+            <div id="disposisi-wrapper" class="hidden">
+              <label class="block text-xs font-semibold mb-1 text-amber-400">Disposisi Kepada *</label>
+              <input type="text" id="agenda-disposisi" class="app-input border-amber-500/50" placeholder="Nama / Bagian tujuan disposisi..." />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">h. Tamu Khusus</label>
+              <input type="text" id="agenda-tamu" class="app-input" placeholder="Opsional: Nama pejabat / tamu VIP" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">i. Input Undangan PDF (Jika Ada)</label>
+              <input type="file" id="agenda-pdf-file" accept="application/pdf" class="app-input text-xs" />
+              <input type="hidden" id="agenda-pdf-existing-url" />
+            </div>
+            <div class="md:col-span-2 flex items-center gap-3 pt-2">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Agenda ke Spreadsheet</span>
+              </button>
+              <button type="button" onclick="resetAgendaForm()" class="px-4 py-2.5 rounded-xl border font-semibold text-sm" style="border-color: var(--border-color)">
+                Reset Form
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="app-card p-5">
+          <h3 class="font-bold text-base mb-3">Data Jadwal Agenda Tersimpan</h3>
+          <div id="admin-agenda-table" class="space-y-2.5"></div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           VIEW: 4. INPUT JADWAL PELAJARAN
+           ================================================================= -->
+      <main id="view-pelajaran" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-6xl w-full mx-auto">
+        <div class="app-card p-5 sm:p-6">
+          <h2 class="text-lg font-extrabold flex items-center gap-2 mb-4">
+            <i data-lucide="book-open" class="w-5 h-5 text-emerald-500"></i>
+            <span id="pelajaran-form-title">Input Jadwal Pelajaran</span>
+          </h2>
+          <form onsubmit="submitPelajaranForm(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <input type="hidden" id="pelajaran-id" />
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-semibold mb-1">a. Nama Mata Pelajaran *</label>
+              <input type="text" id="pelajaran-mapel" class="app-input" placeholder="Contoh: Ekonomi (EKO)" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">b. Nama Guru Mapel *</label>
+              <input type="text" id="pelajaran-guru" class="app-input" placeholder="Nama Guru" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">c. Hari *</label>
+              <select id="pelajaran-hari" class="app-input" required>
+                <option value="Senin">Senin</option>
+                <option value="Selasa">Selasa</option>
+                <option value="Rabu">Rabu</option>
+                <option value="Kamis">Kamis</option>
+                <option value="Jumat">Jumat</option>
+                <option value="Sabtu">Sabtu</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold mb-1">d. Mulai *</label>
+                <input type="time" id="pelajaran-mulai" class="app-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Selesai *</label>
+                <input type="time" id="pelajaran-selesai" class="app-input" required />
+              </div>
+            </div>
+            <div class="md:col-span-2 lg:col-span-5 flex items-center gap-3">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Jadwal Pelajaran</span>
+              </button>
+              <button type="button" onclick="resetPelajaranForm()" class="px-4 py-2.5 rounded-xl border font-semibold text-sm" style="border-color: var(--border-color)">
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="app-card p-5">
+          <h3 class="font-bold text-base mb-3">Daftar Jadwal Pelajaran</h3>
+          <div id="admin-pelajaran-list" class="space-y-2"></div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           VIEW: 5. INPUT JADWAL UJIAN
+           ================================================================= -->
+      <main id="view-ujian" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-6xl w-full mx-auto">
+        <div class="app-card p-5 sm:p-6">
+          <h2 class="text-lg font-extrabold flex items-center gap-2 mb-4">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-rose-500"></i>
+            <span id="ujian-form-title">Input Jadwal Ujian</span>
+          </h2>
+          <form onsubmit="submitUjianForm(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <input type="hidden" id="ujian-id" />
+            <div>
+              <label class="block text-xs font-semibold mb-1">a. Hari *</label>
+              <select id="ujian-hari" class="app-input" required>
+                <option value="Senin">Senin</option>
+                <option value="Selasa">Selasa</option>
+                <option value="Rabu">Rabu</option>
+                <option value="Kamis">Kamis</option>
+                <option value="Jumat">Jumat</option>
+                <option value="Sabtu">Sabtu</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">b. Jam Ujian *</label>
+              <input type="text" id="ujian-jam" class="app-input" placeholder="Contoh: 07:30 - 09:30" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">c. Nama Mata Pelajaran *</label>
+              <input type="text" id="ujian-mapel" class="app-input" placeholder="Contoh: ASAS Matematika" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">d. Status Mode Ujian</label>
+              <select id="ujian-status" class="app-input">
+                <option value="Aktif">Aktif (Ganti Pelajaran di Dashboard)</option>
+                <option value="Non Aktif">Non Aktif</option>
+              </select>
+            </div>
+            <div class="md:col-span-4 flex items-center gap-3">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Jadwal Ujian</span>
+              </button>
+              <button type="button" onclick="resetUjianForm()" class="px-4 py-2.5 rounded-xl border font-semibold text-sm" style="border-color: var(--border-color)">
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="app-card p-5">
+          <h3 class="font-bold text-base mb-3">Daftar Jadwal Ujian (Klik Toggle untuk Aktif / Non Aktif)</h3>
+          <div id="admin-ujian-list" class="space-y-2.5"></div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           VIEW: 6. INPUT TUGAS
+           ================================================================= -->
+      <main id="view-tugas" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-6xl w-full mx-auto">
+        <div class="app-card p-5 sm:p-6">
+          <h2 class="text-lg font-extrabold flex items-center gap-2 mb-4">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-amber-500"></i>
+            <span id="tugas-form-title">Input Tugas Sekolah</span>
+          </h2>
+          <form onsubmit="submitTugasForm(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <input type="hidden" id="tugas-id" />
+            <div>
+              <label class="block text-xs font-semibold mb-1">a. Deadline Tugas *</label>
+              <input type="datetime-local" id="tugas-deadline" class="app-input" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">b. Mata Pelajaran *</label>
+              <input type="text" id="tugas-mapel" list="mapel-suggestions" class="app-input" placeholder="Pilih / Ketik Mapel" required />
+              <datalist id="mapel-suggestions"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">c. Guru Mapel *</label>
+              <input type="text" id="tugas-guru" class="app-input" placeholder="Nama Guru Pengampu" required />
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-xs font-semibold mb-1">d. Detail Tugas *</label>
+              <textarea id="tugas-detail" rows="3" class="app-input" placeholder="Deskripsi lengkap tugas yang harus dikerjakan..." required></textarea>
+            </div>
+            <div class="md:col-span-3 flex items-center gap-3">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Tugas Sekolah</span>
+              </button>
+              <button type="button" onclick="resetTugasForm()" class="px-4 py-2.5 rounded-xl border font-semibold text-sm" style="border-color: var(--border-color)">
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="app-card p-5">
+          <h3 class="font-bold text-base mb-3">Daftar Tugas Tersimpan</h3>
+          <div id="admin-tugas-list" class="space-y-2.5"></div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           VIEW: 7. NOTULENSI & DOWNLOAD PDF RESMI
+           ================================================================= -->
+      <main id="view-notulensi" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-6xl w-full mx-auto">
+        <div class="app-card p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold flex items-center gap-2">
+                <i data-lucide="file-text" class="w-5 h-5 text-blue-500"></i>
+                <span>Notulensi Rapat & Pengesahan PDF</span>
+              </h2>
+              <p class="text-xs" style="color: var(--text-muted)">Format resmi MUSAFA Mobile lengkap dengan QR TTE dan Token aktif</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Judul Notulensi *</label>
+              <input type="text" id="notulensi-judul" class="app-input" placeholder="Contoh: Rapat Koordinasi Program Kerja" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Tanggal Notulensi *</label>
+              <input type="date" id="notulensi-tanggal" class="app-input" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Terkait Agenda (Opsional)</label>
+              <select id="notulensi-agenda-ref" class="app-input">
+                <option value="">-- Umum / Tanpa Referensi Agenda --</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold mb-1">b. Isi Notulensi *</label>
+              <textarea id="notulensi-isi" rows="7" class="app-input" placeholder="Tuliskan poin-poin pembahasan, keputusan rapat, dan tindak lanjut secara lengkap..."></textarea>
+            </div>
+            <div class="md:col-span-2 flex flex-wrap items-center gap-3">
+              <button type="button" onclick="openNotulensiSignModal()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-2 shadow-lg transition">
+                <i data-lucide="file-down" class="w-5 h-5"></i>
+                <span>Download PDF & Tandatangani</span>
+              </button>
+              <button type="button" onclick="saveNotulensiOnly()" class="px-5 py-3 rounded-xl border font-bold text-sm flex items-center gap-2" style="border-color: var(--border-color)">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Arsip Saja</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="app-card p-5">
+          <h3 class="font-bold text-base mb-3">Arsip Notulensi Tersimpan</h3>
+          <div id="notulensi-history-list" class="space-y-2.5"></div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           VIEW: 8. FITUR TTE (TANDA TANGAN ELEKTRONIK & QR DINAMIS PER MENIT)
+           ================================================================= -->
+      <main id="view-tte" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-5xl w-full mx-auto tte-protected" oncontextmenu="return false;">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Panel QR Dinamis & Token Admin -->
+          <div class="app-card p-6 flex flex-col items-center text-center">
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-blue-500/15 text-blue-400 border border-blue-500/30 mb-3">
+              OTENTIKASI QR TTE DINAMIS
+            </span>
+            <h2 class="text-lg font-extrabold mb-1">QR Code Verifikasi TTE</h2>
+            <p class="text-xs mb-5" style="color: var(--text-muted)">
+              QR otomatis diperbarui setiap 1 menit berisi Token validasi tanda tangan
+            </p>
+
+            <div class="p-4 bg-white rounded-2xl shadow-lg mb-4">
+              <div id="tte-qrcode-container"></div>
+            </div>
+
+            <!-- Token Khusus Admin -->
+            <div id="admin-token-box" class="w-full p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 mb-3">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Token Aktif (Hanya Terlihat Oleh Admin)</p>
+              <div id="tte-current-token" class="mono text-2xl font-extrabold tracking-[0.25em] my-1 text-amber-300">--------</div>
+              <div class="w-full bg-slate-700/40 h-1.5 rounded-full overflow-hidden mt-2">
+                <div id="tte-token-progress" class="bg-amber-400 h-full transition-all duration-1000" style="width: 100%"></div>
+              </div>
+              <p class="text-[11px] mt-1.5" style="color: var(--text-muted)">
+                Berganti otomatis dalam <span id="tte-seconds-left" class="font-bold text-amber-400">60</span> detik
+              </p>
+            </div>
+          </div>
+
+          <!-- Panel Verifikasi Token untuk Melihat Spesimen TTD -->
+          <div class="app-card p-6 flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-extrabold flex items-center gap-2 mb-1">
+                <i data-lucide="shield-check" class="w-5 h-5 text-emerald-500"></i>
+                <span>Verifikasi Tanda Tangan Resmi</span>
+              </h3>
+              <p class="text-xs mb-5" style="color: var(--text-muted)">
+                Scan QR Code di samping atau masukkan Token menit berjalan untuk menampilkan Tanda Tangan Elektronik asli.
+              </p>
+
+              <form onsubmit="verifyTteTokenView(event)" class="space-y-3 mb-5">
+                <label class="block text-xs font-semibold">Masukkan Token Verifikasi TTE</label>
+                <div class="flex gap-2">
+                  <input type="text" id="tte-verify-input" class="app-input mono uppercase tracking-widest font-bold" placeholder="CONTOH: A1B2C3D4" required />
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shrink-0">
+                    Buka TTD
+                  </button>
+                </div>
+              </form>
+
+              <p id="tte-verify-error" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 p-3 rounded-xl mb-4">
+                Token tidak valid atau sudah kedaluwarsa (melewati batas 1 menit). Silakan gunakan token terbaru.
+              </p>
+
+              <!-- Tampilan TTD setelah Token Benar -->
+              <div id="tte-signature-reveal" class="hidden p-4 rounded-2xl bg-white text-slate-900 border-2 border-emerald-500 shadow-inner text-center">
+                <div class="flex items-center justify-between text-[10px] font-bold text-emerald-700 uppercase border-b pb-1.5 mb-2">
+                  <span>TERVERIFIKASI SAH</span>
+                  <span id="tte-verified-timestamp" class="mono"></span>
+                </div>
+                <img src="https://drive.google.com/thumbnail?id=1mDzoyRWgLuyOutFn81FJd2XQ_JcAQtCo&sz=w600"
+                     alt="Tanda Tangan Elektronik Muhammad Sufyan Fahriza"
+                     class="max-h-44 mx-auto object-contain select-none pointer-events-none"
+                     draggable="false" />
+                <p class="text-xs font-extrabold mt-2 text-slate-900">Muhammad Sufyan Fahriza</p>
+                <p class="text-[11px] text-slate-600">Eselon III (Pejabat Rohis)</p>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t text-[11px] flex items-center gap-2" style="border-color: var(--border-color); color: var(--text-muted)">
+              <i data-lucide="lock" class="w-4 h-4 text-amber-400 shrink-0"></i>
+              <span>Dilindungi sistem anti-unduh & rotasi token kriptografis 60 detik.</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           VIEW: 9. SURAT TER-TTE
+           ================================================================= -->
+      <main id="view-surat" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-6xl w-full mx-auto">
+        <div class="app-card p-5 sm:p-6">
+          <h2 class="text-lg font-extrabold flex items-center gap-2 mb-4">
+            <i data-lucide="mail-check" class="w-5 h-5 text-blue-500"></i>
+            <span id="surat-form-title">Registrasi Surat Ter-TTE</span>
+          </h2>
+          <form onsubmit="submitSuratForm(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input type="hidden" id="surat-id" />
+            <div>
+              <label class="block text-xs font-semibold mb-1">a. Nomor Surat *</label>
+              <input type="text" id="surat-nomor" class="app-input" placeholder="Contoh: 001/MUSAFA/SRT/XII/2026" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">b. Perihal Surat *</label>
+              <input type="text" id="surat-perihal" class="app-input" placeholder="Perihal surat..." required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">c. Tanggal Surat *</label>
+              <input type="date" id="surat-tanggal" class="app-input" required />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">d. Token TTE *</label>
+              <div class="flex gap-2">
+                <input type="text" id="surat-token" class="app-input mono uppercase font-bold" placeholder="Token TTE" required />
+                <button type="button" onclick="fillCurrentTokenToSurat()" class="px-3 py-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold shrink-0">
+                  Isi Token Saat Ini
+                </button>
+              </div>
+            </div>
+            <div class="md:col-span-2 flex items-center gap-3">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan Surat Ter-TTE</span>
+              </button>
+              <button type="button" onclick="resetSuratForm()" class="px-4 py-2.5 rounded-xl border font-semibold text-sm" style="border-color: var(--border-color)">
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="app-card p-5">
+          <h3 class="font-bold text-base mb-3">Arsip Surat Ter-TTE</h3>
+          <div id="admin-surat-list" class="space-y-2.5"></div>
+        </div>
+      </main>
+
+      <!-- =================================================================
+           VIEW: 10. SETTING & TENTANG
+           ================================================================= -->
+      <main id="view-setting" class="page-view hidden p-4 sm:p-6 space-y-6 max-w-4xl w-full mx-auto">
+        <div class="app-card p-6 space-y-6">
+          <h2 class="text-lg font-extrabold flex items-center gap-2">
+            <i data-lucide="settings" class="w-5 h-5 text-blue-500"></i>
+            <span>Pengaturan Sistem & Profil</span>
+          </h2>
+
+          <!-- a. Mode Gelap / Terang -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b" style="border-color: var(--border-color)">
+            <div>
+              <h3 class="font-bold text-sm">a. Mode Tampilan (Gelap / Terang)</h3>
+              <p class="text-xs" style="color: var(--text-muted)">Kontras teks otomatis menyesuaikan agar seluruh tulisan terbaca jelas</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="setThemeMode('dark')" id="btn-theme-dark" class="px-4 py-2 rounded-xl border font-bold text-xs flex items-center gap-2">
+                <i data-lucide="moon" class="w-4 h-4"></i> Mode Gelap
+              </button>
+              <button type="button" onclick="setThemeMode('light')" id="btn-theme-light" class="px-4 py-2 rounded-xl border font-bold text-xs flex items-center gap-2">
+                <i data-lucide="sun" class="w-4 h-4"></i> Mode Terang
+              </button>
+            </div>
+          </div>
+
+          <!-- c. Ukuran Font -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b" style="border-color: var(--border-color)">
+            <div>
+              <h3 class="font-bold text-sm">c. Ukuran Font Aplikasi</h3>
+              <p class="text-xs" style="color: var(--text-muted)">Sesuaikan kenyamanan membaca di layar HP maupun Laptop</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="setFontSizeMode('sm')" id="btn-font-sm" class="px-3.5 py-2 rounded-xl border font-bold text-xs">Kecil</button>
+              <button type="button" onclick="setFontSizeMode('md')" id="btn-font-md" class="px-3.5 py-2 rounded-xl border font-bold text-xs">Sedang</button>
+              <button type="button" onclick="setFontSizeMode('lg')" id="btn-font-lg" class="px-3.5 py-2 rounded-xl border font-bold text-xs">Besar</button>
+            </div>
+          </div>
+
+          <!-- d. Tentang -->
+          <div class="p-5 rounded-2xl border bg-blue-500/5" style="border-color: var(--border-color)">
+            <h3 class="font-extrabold text-sm uppercase tracking-wider text-blue-500 mb-3 flex items-center gap-2">
+              <i data-lucide="info" class="w-4 h-4"></i>
+              <span>d. Tentang Aplikasi & Identitas Pengembang</span>
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+              <div class="p-3 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color)">
+                <p class="text-[11px] uppercase font-semibold" style="color: var(--text-muted)">Nama</p>
+                <p class="font-extrabold mt-0.5">Muhammad Sufyan Fahriza</p>
+              </div>
+              <div class="p-3 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color)">
+                <p class="text-[11px] uppercase font-semibold" style="color: var(--text-muted)">Jabatan</p>
+                <p class="font-extrabold mt-0.5">Eselon III (Pejabat Rohis)</p>
+              </div>
+              <div class="p-3 rounded-xl border" style="background-color: var(--bg-card); border-color: var(--border-color)">
+                <p class="text-[11px] uppercase font-semibold" style="color: var(--text-muted)">Nama Sahabat</p>
+                <p class="font-extrabold mt-0.5">Tommy Pramono</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Download PWA & b. Tombol Logout -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+            <button type="button" onclick="installPWA()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Download PWA (Install Aplikasi)</span>
+            </button>
+            <button type="button" onclick="handleLogout()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm flex items-center justify-center gap-2">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>b. Logout Keluar</span>
+            </button>
+          </div>
+        </div>
+      </main>
+
+    </div>
+
+    <!-- BOTTOM NAVIGATION BAR (MOBILE / TABLET) -->
+    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5 flex items-center justify-around overflow-x-auto" style="background-color: var(--bg-secondary); border-color: var(--border-color)"></nav>
+  </div>
+
+  <!-- SANDBOX TEMPLATE PDF NOTULENSI (SESUAI FORMAT LINK DRIVE) -->
+  <div id="pdf-render-sandbox"></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * KONFIGURASI BACKEND & STATE APLIKASI MUSAFA MOBILE
+     * =========================================================================
+     * Jika dijalankan di luar Google Apps Script (misalnya di Netlify / Local),
+     * isi WEB_APP_URL dengan URL hasil Deploy Web App Google Apps Script Anda.
+     */
+    const WEB_APP_URL = '';
+    const LOGO_URL = 'https://drive.google.com/thumbnail?id=1v9XLw_NjWKP9zdtIgREkPYmgakhKMq_n&sz=w300';
+    const TTD_IMAGE_URL = 'https://drive.google.com/thumbnail?id=1mDzoyRWgLuyOutFn81FJd2XQ_JcAQtCo&sz=w600';
+
+    const STATE = {
+      role: null, // 'admin' | 'guest'
+      activeView: 'dashboard',
+      verifiedPin: '',
+      pendingAction: null,
+      calendarDate: new Date(),
+      selectedDateStr: formatDateYMD(new Date()),
+      data: {
+        agenda: [],
+        pelajaran: [],
+        ujian: [],
+        tugas: [],
+        notulensi: [],
+        surat: [],
+        logNotifikasi: []
+      },
+      notifiedKeys: new Set(JSON.parse(localStorage.getItem('musafa_notified_keys') || '[]')),
+      deferredPrompt: null,
+      currentTokenObj: { token: '', secondsLeft: 60 },
+      lastMinuteBucket: null
+    };
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', adminOnly: false },
+      { id: 'agenda', label: 'Input Agenda', icon: 'calendar-plus', adminOnly: true, requirePin: true },
+      { id: 'pelajaran', label: 'Pelajaran', icon: 'book-open', adminOnly: true, requirePin: true },
+      { id: 'ujian', label: 'Jadwal Ujian', icon: 'file-spreadsheet', adminOnly: true, requirePin: true },
+      { id: 'tugas', label: 'Input Tugas', icon: 'clipboard-list', adminOnly: true, requirePin: true },
+      { id: 'notulensi', label: 'Notulensi', icon: 'file-text', adminOnly: true, requirePin: false },
+      { id: 'tte', label: 'Halaman TTE', icon: 'qr-code', adminOnly: true, requirePin: false },
+      { id: 'surat', label: 'Surat ter-TTE', icon: 'mail-check', adminOnly: true, requirePin: false },
+      { id: 'setting', label: 'Setting', icon: 'settings', adminOnly: false }
+    ];
+
+    const HARI_INDO = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const BULAN_INDO = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    // =========================================================================
+    // INISIALISASI APLIKASI & PWA
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initThemeAndFont();
+      setupPwaManifestAndWorker();
+      setupSignaturePad();
+      lucide.createIcons();
+
+      // Cek sesi login tersimpan
+      const savedRole = sessionStorage.getItem('musafa_role');
+      if (savedRole === 'admin' || savedRole === 'guest') {
+        enterApp(savedRole);
+      }
+
+      // Auto-Fullscreen saat interaksi pertama
+      document.addEventListener('click', () => {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      }, { once: true });
+
+      // Jalankan detak waktu setiap 1 detik
+      setInterval(onEverySecondTick, 1000);
+      onEverySecondTick();
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      STATE.deferredPrompt = e;
+    });
+
+    function setupPwaManifestAndWorker() {
+      const manifest = {
+        name: 'MUSAFA Mobile — Sistem Manajemen Agenda dan Tugas',
+        short_name: 'MUSAFA Mobile',
+        start_url: '.',
+        display: 'fullscreen',
+        background_color: '#090e1a',
+        theme_color: '#2563eb',
+        icons: [
+          { src: LOGO_URL, sizes: '192x192', type: 'image/jpeg' },
+          { src: LOGO_URL, sizes: '512x512', type: 'image/jpeg' }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('pwa-manifest-link').setAttribute('href', URL.createObjectURL(blob));
+    }
+
+    function installPWA() {
+      if (STATE.deferredPrompt) {
+        STATE.deferredPrompt.prompt();
+        STATE.deferredPrompt.userChoice.then(() => { STATE.deferredPrompt = null; });
+      } else {
+        alert('Untuk menginstall aplikasi MUSAFA Mobile:\n• Android/Chrome: Ketuk ikon Menu (⋮) lalu pilih "Install Aplikasi" / "Tambahkan ke Layar Utama".\n• iOS/Safari: Ketuk ikon Bagikan lalu pilih "Add to Home Screen".');
+      }
+    }
+
+    function requestAppFullscreen() {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      document.getElementById('fullscreen-hint').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 1. AUTENTIKASI LOGIN & MODE TAMU
+    // =========================================================================
+    function togglePasswordVisibility(inputId, iconId) {
+      const inp = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        inp.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const val = document.getElementById('login-username').value.trim();
+      if (val === 'fahriztommy') {
+        document.getElementById('login-error').classList.add('hidden');
+        document.getElementById('login-username').value = '';
+        enterApp('admin');
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+      }
+    }
+
+    function loginAsGuest() {
+      enterApp('guest');
+    }
+
+    function enterApp(role) {
+      STATE.role = role;
+      sessionStorage.setItem('musafa_role', role);
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      document.getElementById('role-badge-desktop').textContent = role === 'admin' ? 'Mode: Administrator' : 'Mode: Tamu (Dashboard)';
+      renderNavigation();
+      navigateTo('dashboard', true);
+      syncAllData(false);
+      requestAppFullscreen();
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem('musafa_role');
+      STATE.role = null;
+      STATE.verifiedPin = '';
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // NAVIGASI & GERBANG PIN OTORISASI ("FT")
+    // =========================================================================
+    function renderNavigation() {
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+      desktopNav.innerHTML = '';
+      mobileNav.innerHTML = '';
+
+      const visibleItems = NAV_ITEMS.filter(item => STATE.role === 'admin' || !item.adminOnly);
+
+      visibleItems.forEach(item => {
+        const isActive = STATE.activeView === item.id;
+        // Desktop button
+        const btnD = document.createElement('button');
+        btnD.className = `nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-transparent text-left text-sm transition ${isActive ? 'active' : ''}`;
+        btnD.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i><span class="truncate">${item.label}</span>${item.requirePin ? '<i data-lucide="lock" class="w-3 h-3 ml-auto opacity-50"></i>' : ''}`;
+        btnD.onclick = () => navigateTo(item.id);
+        desktopNav.appendChild(btnD);
+
+        // Mobile button
+        const btnM = document.createElement('button');
+        btnM.className = `nav-item flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl border border-transparent text-[10px] shrink-0 ${isActive ? 'active' : ''}`;
+        btnM.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4 mb-0.5"></i><span>${item.label}</span>`;
+        btnM.onclick = () => navigateTo(item.id);
+        mobileNav.appendChild(btnM);
+      });
+
+      lucide.createIcons();
+    }
+
+    function navigateTo(viewId, skipPin = false) {
+      const navConfig = NAV_ITEMS.find(n => n.id === viewId);
+      if (!navConfig) return;
+
+      // Mode tamu hanya boleh ke dashboard & setting
+      if (STATE.role === 'guest' && navConfig.adminOnly) {
+        alert('Mode Tamu hanya memiliki akses ke halaman Dashboard.');
+        return;
+      }
+
+      // Halaman Input Agenda, Pelajaran, Ujian, Tugas wajib PIN "FT"
+      if (navConfig.requirePin && !skipPin && STATE.verifiedPin !== 'FT') {
+        STATE.pendingAction = () => navigateTo(viewId, true);
+        openPinModal();
+        return;
+      }
+
+      STATE.activeView = viewId;
+      document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) target.classList.remove('hidden');
+
+      renderNavigation();
+      if (viewId === 'tte') {
+        document.getElementById('admin-token-box').classList.toggle('hidden', STATE.role !== 'admin');
+        refreshTteQrCode(true);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openPinModal() {
+      document.getElementById('pin-input-field').value = '';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      document.getElementById('pin-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('pin-input-field').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+      STATE.pendingAction = null;
+    }
+
+    async function submitPinVerification(e) {
+      e.preventDefault();
+      const inputPin = document.getElementById('pin-input-field').value.trim();
+      const res = await callBackend({ action: 'verifyPin', pin: inputPin });
+      if (res && res.valid) {
+        STATE.verifiedPin = inputPin;
+        document.getElementById('pin-modal').classList.add('hidden');
+        if (typeof STATE.pendingAction === 'function') {
+          const fn = STATE.pendingAction;
+          STATE.pendingAction = null;
+          fn();
+        }
+      } else {
+        document.getElementById('pin-error-msg').classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // KONEKSI GOOGLE APPS SCRIPT / GOOGLE SPREADSHEET
+    // =========================================================================
+    function callBackend(payload) {
+      return new Promise((resolve) => {
+        // 1. Jika dijalankan di dalam Google Apps Script Web App
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(res => resolve(res))
+            .withFailureHandler(err => {
+              console.error(err);
+              resolve({ status: 'error', message: err.message });
+            })
+            .processClientRequest(payload);
+          return;
+        }
+
+        // 2. Jika dijalankan di Netlify / External Hosting dengan WEB_APP_URL
+        if (WEB_APP_URL) {
+          fetch(WEB_APP_URL, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          })
+            .then(r => r.json())
+            .then(res => resolve(res))
+            .catch(err => resolve({ status: 'error', message: err.message }));
+          return;
+        }
+
+        // 3. Fallback Lokal (jika belum di-deploy ke GAS)
+        resolve(localFallbackHandler(payload));
+      });
+    }
+
+    function localFallbackHandler(payload) {
+      const store = JSON.parse(localStorage.getItem('musafa_local_db') || '{"agenda":[],"pelajaran":[],"ujian":[],"tugas":[],"notulensi":[],"surat":[]}');
+      if (payload.action === 'verifyPin') return { status: 'success', valid: payload.pin === 'FT' };
+      if (payload.action === 'getAllData') return { status: 'success', data: store };
+      if (payload.action === 'saveRecord') {
+        const key = payload.table.toLowerCase();
+        const rec = payload.record;
+        if (!rec.ID) {
+          rec.ID = payload.table.substring(0, 3).toUpperCase() + '-' + Date.now();
+          store[key].push(rec);
+        } else {
+          const idx = store[key].findIndex(x => x.ID === rec.ID);
+          if (idx > -1) store[key][idx] = { ...store[key][idx], ...rec };
+        }
+        localStorage.setItem('musafa_local_db', JSON.stringify(store));
+        return { status: 'success', record: rec };
+      }
+      if (payload.action === 'deleteRecord') {
+        const key = payload.table.toLowerCase();
+        store[key] = store[key].filter(x => x.ID !== payload.id);
+        localStorage.setItem('musafa_local_db', JSON.stringify(store));
+        return { status: 'success' };
+      }
+      return { status: 'success' };
+    }
+
+    async function syncAllData(showSpin = false) {
+      const icon = document.getElementById('sync-icon');
+      if (showSpin && icon) icon.classList.add('animate-spin');
+
+      const res = await callBackend({ action: 'getAllData' });
+      if (res && res.status === 'success' && res.data) {
+        STATE.data = res.data;
+        renderAllViews();
+      }
+
+      if (showSpin && icon) setTimeout(() => icon.classList.remove('animate-spin'), 450);
+    }
+
+    function renderAllViews() {
+      renderCalendar();
+      renderSelectedDatePanel();
+      renderSchoolSchedules();
+      renderDashboardTugas();
+      renderDashboardAgenda();
+      renderAdminLists();
+      populateMapelSuggestions();
+      populateNotulensiAgendaOptions();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // DETAK WAKTU REAL-TIME, COUNTDOWN, TOKEN TTE 1 MENIT, & ALARM H-1 JAM
+    // =========================================================================
+    function onEverySecondTick() {
+      const now = new Date();
+
+      // 2c. Live Waktu {hari, tanggal, bulan, tahun, jam, menit, detik}
+      const hari = HARI_INDO[now.getDay()];
+      const tgl = String(now.getDate()).padStart(2, '0');
+      const bln = BULAN_INDO[now.getMonth()];
+      const thn = now.getFullYear();
+      const jam = String(now.getHours()).padStart(2, '0');
+      const mnt = String(now.getMinutes()).padStart(2, '0');
+      const dtk = String(now.getSeconds()).padStart(2, '0');
+
+      const dateEl = document.getElementById('live-date-display');
+      const clockEl = document.getElementById('live-clock-display');
+      if (dateEl) dateEl.querySelector('span').textContent = `${hari}, ${tgl} ${bln} ${thn}`;
+      if (clockEl) clockEl.textContent = `${jam}:${mnt}:${dtk}`;
+
+      // 2d. Hitung Mundur Agenda Terdekat
+      updateNearestAgendaCountdown(now);
+
+      // 8. Token TTE Dinamis per Menit
+      updateMinuteTteToken(now);
+
+      // 12 & 13. Cek Alarm & Notifikasi 1 Jam Sebelum Jatuh Tempo Agenda / Deadline Tugas
+      checkOneHourAlarms(now);
+    }
+
+    function updateNearestAgendaCountdown(now) {
+      const upcoming = getSortedActiveAgendas(now).filter(a => {
+        const dt = parseDateTimeSafe(a.JatuhTempo);
+        return dt && dt.getTime() > now.getTime() && a.Status !== 'Selesai';
+      });
+
+      upcoming.sort((a, b) => parseDateTimeSafe(a.JatuhTempo) - parseDateTimeSafe(b.JatuhTempo));
+      const nearest = upcoming[0];
+
+      const titleEl = document.getElementById('countdown-agenda-title');
+      const metaEl = document.getElementById('countdown-agenda-meta');
+
+      if (!nearest) {
+        titleEl.textContent = 'Tidak ada agenda mendatang yang terjadwal';
+        metaEl.textContent = 'Semua agenda telah selesai atau belum ada jadwal baru.';
+        ['cd-days', 'cd-hours', 'cd-mins', 'cd-secs'].forEach(id => document.getElementById(id).textContent = '00');
+        return;
+      }
+
+      const targetTime = parseDateTimeSafe(nearest.JatuhTempo).getTime();
+      const diff = Math.max(0, targetTime - now.getTime());
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / 1000 / 60) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      titleEl.textContent = `[${nearest.Prioritas}] ${nearest.Judul}`;
+      metaEl.textContent = `Lokasi: ${nearest.Lokasi} • Jatuh Tempo: ${nearest.JatuhTempo}`;
+
+      document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+      document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+    }
+
+    // =========================================================================
+    // 8. TOKEN TTE OTOMATIS BERGANTI SETIAP MENIT + QR CODE
+    // =========================================================================
+    async function computeClientMinuteToken(dateObj) {
+      const minuteBucket = Math.floor(dateObj.getTime() / 60000);
+      const secondsLeft = 60 - dateObj.getSeconds();
+      const rawSeed = 'MUSAFA-TTE-SECRET-2026-' + minuteBucket;
+      const msgUint8 = new TextEncoder().encode(rawSeed);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hex = hashArray.slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+      return { token: hex, secondsLeft, minuteBucket };
+    }
+
+    async function updateMinuteTteToken(now) {
+      const info = await computeClientMinuteToken(now);
+      STATE.currentTokenObj = info;
+
+      const secEl = document.getElementById('tte-seconds-left');
+      const progEl = document.getElementById('tte-token-progress');
+      const tokEl = document.getElementById('tte-current-token');
+      const modalTokEl = document.getElementById('modal-tte-token-preview');
+
+      if (secEl) secEl.textContent = info.secondsLeft;
+      if (progEl) progEl.style.width = `${(info.secondsLeft / 60) * 100}%`;
+      if (tokEl && STATE.role === 'admin') tokEl.textContent = info.token;
+      if (modalTokEl) modalTokEl.textContent = info.token;
+
+      if (STATE.lastMinuteBucket !== info.minuteBucket) {
+        STATE.lastMinuteBucket = info.minuteBucket;
+        refreshTteQrCode(true);
+      }
+    }
+
+    function refreshTteQrCode(force = false) {
+      const container = document.getElementById('tte-qrcode-container');
+      if (!container || !STATE.currentTokenObj.token) return;
+      container.innerHTML = '';
+      const qrPayload = `MUSAFA-TTE|TOKEN:${STATE.currentTokenObj.token}|PEJABAT:Muhammad Sufyan Fahriza`;
+      new QRCode(container, {
+        text: qrPayload,
+        width: 190,
+        height: 190,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    async function verifyTteTokenView(e) {
+      e.preventDefault();
+      const input = document.getElementById('tte-verify-input').value.trim().toUpperCase();
+      const now = new Date();
+      const cur = await computeClientMinuteToken(now);
+      const prev = await computeClientMinuteToken(new Date(now.getTime() - 60000));
+
+      const errEl = document.getElementById('tte-verify-error');
+      const revEl = document.getElementById('tte-signature-reveal');
+
+      if (input === cur.token || input === prev.token) {
+        errEl.classList.add('hidden');
+        revEl.classList.remove('hidden');
+        document.getElementById('tte-verified-timestamp').textContent = now.toLocaleTimeString('id-ID') + ' WIB';
+      } else {
+        revEl.classList.add('hidden');
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function fillCurrentTokenToSurat() {
+      document.getElementById('surat-token').value = STATE.currentTokenObj.token;
+    }
+
+    // =========================================================================
+    // 12 & 13. ALARM & NOTIFIKASI OTOMATIS 1 JAM SEBELUM JATUH TEMPO
+    // =========================================================================
+    function checkOneHourAlarms(now) {
+      const oneHourMs = 60 * 60 * 1000;
+
+      // Cek Agenda
+      STATE.data.agenda.forEach(ag => {
+        if (ag.Status === 'Selesai') return;
+        const dt = parseDateTimeSafe(ag.JatuhTempo);
+        if (!dt) return;
+        const diff = dt.getTime() - now.getTime();
+        const key = `AG_${ag.ID}_${ag.JatuhTempo}`;
+        if (diff > 0 && diff <= oneHourMs && !STATE.notifiedKeys.has(key)) {
+          triggerAlarmAlert(key, 'AGENDA MENDEKATI JATUH TEMPO (< 1 JAM)', `${ag.Judul} (${ag.Prioritas}) — Lokasi: ${ag.Lokasi} pada ${ag.JatuhTempo}`);
+        }
+      });
+
+      // Cek Tugas Sekolah
+      STATE.data.tugas.forEach(tg => {
+        if (String(tg.Selesai).toLowerCase() === 'true' || tg.Selesai === 'Selesai') return;
+        const dt = parseDateTimeSafe(tg.Deadline);
+        if (!dt) return;
+        const diff = dt.getTime() - now.getTime();
+        const key = `TG_${tg.ID}_${tg.Deadline}`;
+        if (diff > 0 && diff <= oneHourMs && !STATE.notifiedKeys.has(key)) {
+          triggerAlarmAlert(key, 'DEADLINE TUGAS MENDEKAT (< 1 JAM)', `Mapel ${tg.NamaMapel} (${tg.NamaGuru}): ${tg.DetailTugas} — Deadline: ${tg.Deadline}`);
+        }
+      });
+    }
+
+    function triggerAlarmAlert(key, title, message) {
+      STATE.notifiedKeys.add(key);
+      localStorage.setItem('musafa_notified_keys', JSON.stringify(Array.from(STATE.notifiedKeys)));
+      callBackend({ action: 'logNotification', keyNotif: key });
+
+      // Suara Alarm Web Audio API
+      playAlarmBeep();
+
+      // Notifikasi Browser Native
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(`MUSAFA Mobile: ${title}`, { body: message, icon: LOGO_URL });
+      }
+
+      // Modal Alarm In-App
+      const content = document.getElementById('alarm-content');
+      content.innerHTML = `<p class="font-bold text-amber-300">${title}</p><p>${message}</p>`;
+      document.getElementById('alarm-modal').classList.remove('hidden');
+    }
+
+    function playAlarmBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.35, 0.7].forEach(delay => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0.25, ctx.currentTime + delay);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.25);
+        });
+      } catch (e) {}
+    }
+
+    function dismissAlarm() {
+      document.getElementById('alarm-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 2e. KALENDER INTERAKTIF + AUTO BLOK FULL DAY MULTI-HARI
+    // =========================================================================
+    function getAgendaDateRangeYMD(ag) {
+      const startDt = parseDateTimeSafe(ag.JatuhTempo);
+      if (!startDt) return [];
+      const durasi = String(ag.Durasi || '');
+      let daysCount = 1;
+      if (durasi.includes('2 Hari')) daysCount = 2;
+      else if (durasi.includes('3 Hari')) daysCount = 3;
+      else if (durasi.includes('1 Pekan')) daysCount = 7;
+
+      const dates = [];
+      for (let i = 0; i < daysCount; i++) {
+        const d = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate() + i);
+        dates.push(formatDateYMD(d));
+      }
+      return dates;
+    }
+
+    function renderCalendar() {
+      const year = STATE.calendarDate.getFullYear();
+      const month = STATE.calendarDate.getMonth();
+      document.getElementById('calendar-month-label').textContent = `${BULAN_INDO[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = formatDateYMD(new Date());
+
+      // Kumpulkan blok Full Day & marker Agenda/Tugas
+      const fullDayBlockedSet = new Set();
+      const eventMarkerSet = new Set();
+
+      STATE.data.agenda.forEach(ag => {
+        const range = getAgendaDateRangeYMD(ag);
+        const isFullDay = String(ag.Durasi || '').includes('Full Day');
+        range.forEach(ymd => {
+          eventMarkerSet.add(ymd);
+          if (isFullDay) fullDayBlockedSet.add(ymd);
+        });
+      });
+
+      STATE.data.tugas.forEach(tg => {
+        const dt = parseDateTimeSafe(tg.Deadline);
+        if (dt) eventMarkerSet.add(formatDateYMD(dt));
+      });
+
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.innerHTML += `<div></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isBlocked = fullDayBlockedSet.has(ymd);
+        const hasEvent = eventMarkerSet.has(ymd);
+        const isSelected = STATE.selectedDateStr === ymd;
+        const isToday = todayStr === ymd;
+
+        const cell = document.createElement('div');
+        cell.className = `cal-day ${isBlocked ? 'blocked-agenda' : ''} ${isSelected ? 'selected-day' : ''} ${isToday ? 'today-ring' : ''}`;
+        cell.innerHTML = `<span>${d}</span>${hasEvent ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-0.5"></span>' : ''}`;
+        cell.onclick = () => {
+          STATE.selectedDateStr = ymd;
+          renderCalendar();
+          renderSelectedDatePanel();
+        };
+        grid.appendChild(cell);
+      }
+    }
+
+    function changeCalendarMonth(delta) {
+      STATE.calendarDate = new Date(STATE.calendarDate.getFullYear(), STATE.calendarDate.getMonth() + delta, 1);
+      renderCalendar();
+    }
+
+    function resetCalendarToday() {
+      const now = new Date();
+      STATE.calendarDate = now;
+      STATE.selectedDateStr = formatDateYMD(now);
+      renderCalendar();
+      renderSelectedDatePanel();
+    }
+
+    function renderSelectedDatePanel() {
+      document.getElementById('selected-date-label').textContent = STATE.selectedDateStr;
+      const container = document.getElementById('selected-date-events');
+      container.innerHTML = '';
+
+      const agendasOnDate = STATE.data.agenda.filter(ag => getAgendaDateRangeYMD(ag).includes(STATE.selectedDateStr));
+      const tugasOnDate = STATE.data.tugas.filter(tg => {
+        const dt = parseDateTimeSafe(tg.Deadline);
+        return dt && formatDateYMD(dt) === STATE.selectedDateStr;
+      });
+
+      if (agendasOnDate.length === 0 && tugasOnDate.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center rounded-xl border border-dashed text-xs" style="border-color: var(--border-color); color: var(--text-muted)">Tidak ada agenda ataupun deadline tugas pada tanggal ${STATE.selectedDateStr}.</div>`;
+        return;
+      }
+
+      agendasOnDate.forEach(ag => {
+        container.innerHTML += `
+          <div class="p-3 rounded-xl border-l-4 border-l-blue-500 border" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400">AGENDA • ${ag.Prioritas}</span>
+              <span class="text-[11px] font-semibold">${ag.Status}</span>
+            </div>
+            <p class="font-bold text-sm mt-1">${ag.Judul}</p>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted)">📍 ${ag.Lokasi} • ⏰ ${ag.JatuhTempo} (${ag.Durasi || 'Sesuai Jam'})</p>
+          </div>`;
+      });
+
+      tugasOnDate.forEach(tg => {
+        container.innerHTML += `
+          <div class="p-3 rounded-xl border-l-4 border-l-amber-500 border" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">TUGAS • ${tg.NamaMapel}</span>
+            <p class="font-bold text-sm mt-1">${tg.DetailTugas}</p>
+            <p class="text-xs mt-0.5" style="color: var(--text-muted)">Guru: ${tg.NamaGuru} • Deadline: ${tg.Deadline}</p>
+          </div>`;
+      });
+    }
+
+    // =========================================================================
+    // 2g. JADWAL PELAJARAN / UJIAN HARI INI & BESOK + PESAN OTOMATIS
+    // =========================================================================
+    function renderSchoolSchedules() {
+      const now = new Date();
+      const todayName = HARI_INDO[now.getDay()];
+      const tomorrowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const tomorrowName = HARI_INDO[tomorrowDate.getDay()];
+
+      document.getElementById('today-schedule-heading').textContent = `Jadwal Hari Ini (${todayName})`;
+      document.getElementById('tomorrow-schedule-heading').textContent = `Jadwal Besok (${tomorrowName})`;
+
+      // Mapel yang memiliki tugas aktif (belum selesai)
+      const activeTaskMapels = new Set(
+        STATE.data.tugas
+          .filter(t => String(t.Selesai).toLowerCase() !== 'true' && t.Selesai !== 'Selesai')
+          .map(t => normalizeMapelKey(t.NamaMapel))
+      );
+
+      // --- HARI INI ---
+      const activeExamsToday = STATE.data.ujian.filter(u => u.Hari === todayName && u.StatusAktif === 'Aktif');
+      const todayBadge = document.getElementById('exam-mode-badge-today');
+      const todayList = document.getElementById('today-schedule-list');
+      todayList.innerHTML = '';
+
+      if (activeExamsToday.length > 0) {
+        todayBadge.classList.remove('hidden');
+        activeExamsToday.forEach(ex => {
+          todayList.innerHTML += `
+            <div class="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase text-rose-400">UJIAN AKTIF</span>
+                <p class="font-bold text-sm">${ex.NamaMapel}</p>
+              </div>
+              <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300">${ex.Jam}</span>
+            </div>`;
+        });
+      } else {
+        todayBadge.classList.add('hidden');
+        const allTodayLessons = STATE.data.pelajaran.filter(p => p.Hari === todayName);
+        const remainingTodayLessons = allTodayLessons.filter(p => !isTimePassedToday(now, p.WaktuSelesai));
+
+        if (allTodayLessons.length === 0 || remainingTodayLessons.length === 0) {
+          todayList.innerHTML = `
+            <div class="p-5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-center">
+              <p class="font-extrabold text-sm text-emerald-400">“TERIMAKASIH SUDAH BEKERJA DENGAN BAIK,SAATNYA ISTIRAHAT”</p>
+            </div>`;
+        } else {
+          remainingTodayLessons.forEach(p => {
+            const hasTask = hasMatchingTask(p.NamaMapel, activeTaskMapels);
+            todayList.innerHTML += `
+              <div class="p-3 rounded-xl border flex items-center justify-between gap-2" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="font-bold text-sm truncate">${p.NamaMapel}</p>
+                    ${hasTask ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-400 border border-amber-500/40">⚠️ ADA TUGAS</span>' : ''}
+                  </div>
+                  <p class="text-xs truncate" style="color: var(--text-muted)">Guru: ${p.NamaGuru}</p>
+                </div>
+                <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-400 shrink-0">${p.WaktuMulai} - ${p.WaktuSelesai}</span>
+              </div>`;
+          });
+        }
+      }
+
+      // --- BESOK ---
+      const activeExamsTomorrow = STATE.data.ujian.filter(u => u.Hari === tomorrowName && u.StatusAktif === 'Aktif');
+      const tomorrowBadge = document.getElementById('exam-mode-badge-tomorrow');
+      const tomorrowList = document.getElementById('tomorrow-schedule-list');
+      tomorrowList.innerHTML = '';
+
+      if (activeExamsTomorrow.length > 0) {
+        tomorrowBadge.classList.remove('hidden');
+        activeExamsTomorrow.forEach(ex => {
+          tomorrowList.innerHTML += `
+            <div class="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase text-rose-400">UJIAN BESOK</span>
+                <p class="font-bold text-sm">${ex.NamaMapel}</p>
+              </div>
+              <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300">${ex.Jam}</span>
+            </div>`;
+        });
+      } else {
+        tomorrowBadge.classList.add('hidden');
+        const tomorrowLessons = STATE.data.pelajaran.filter(p => p.Hari === tomorrowName);
+        if (tomorrowLessons.length === 0) {
+          tomorrowList.innerHTML = `
+            <div class="p-5 rounded-2xl bg-blue-500/15 border border-blue-500/40 text-center">
+              <p class="font-extrabold text-sm text-blue-400">“SAATNYA PULANG KE TEMPAT ASAL HATI HATI DIJALAN”</p>
+            </div>`;
+        } else {
+          tomorrowLessons.forEach(p => {
+            const hasTask = hasMatchingTask(p.NamaMapel, activeTaskMapels);
+            tomorrowList.innerHTML += `
+              <div class="p-3 rounded-xl border flex items-center justify-between gap-2" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="font-bold text-sm truncate">${p.NamaMapel}</p>
+                    ${hasTask ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/25 text-amber-400 border border-amber-500/40">⚠️ ADA TUGAS</span>' : ''}
+                  </div>
+                  <p class="text-xs truncate" style="color: var(--text-muted)">Guru: ${p.NamaGuru}</p>
+                </div>
+                <span class="mono text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-400 shrink-0">${p.WaktuMulai} - ${p.WaktuSelesai}</span>
+              </div>`;
+          });
+        }
+      }
+    }
+
+    function isTimePassedToday(now, endTimeStr) {
+      if (!endTimeStr || !endTimeStr.includes(':')) return false;
+      const [h, m] = endTimeStr.split(':').map(Number);
+      const endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+      return now.getTime() > endDt.getTime();
+    }
+
+    function normalizeMapelKey(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function hasMatchingTask(lessonName, taskSet) {
+      const norm = normalizeMapelKey(lessonName);
+      for (const t of taskSet) {
+        if (norm.includes(t) || t.includes(norm)) return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 2h & 2i. TUGAS SEKOLAH & PROGRES TUGAS DI DASHBOARD
+    // =========================================================================
+    function renderDashboardTugas() {
+      const list = document.getElementById('dashboard-tugas-list');
+      list.innerHTML = '';
+
+      const allTugas = STATE.data.tugas;
+      const total = allTugas.length;
+      const doneCount = allTugas.filter(t => String(t.Selesai).toLowerCase() === 'true' || t.Selesai === 'Selesai').length;
+      const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+      document.getElementById('tugas-progress-bar').style.width = `${pct}%`;
+      document.getElementById('tugas-progress-text').textContent = `${pct}% (${doneCount}/${total})`;
+
+      if (total === 0) {
+        list.innerHTML = `<div class="col-span-full p-5 text-center rounded-xl border border-dashed text-xs" style="border-color: var(--border-color); color: var(--text-muted)">Belum ada tugas sekolah yang diinput.</div>`;
+        return;
+      }
+
+      allTugas.forEach(tg => {
+        const isDone = String(tg.Selesai).toLowerCase() === 'true' || tg.Selesai === 'Selesai';
+        list.innerHTML += `
+          <div class="p-4 rounded-xl border flex flex-col justify-between gap-3 ${isDone ? 'opacity-65' : ''}" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500/20 text-amber-400">${tg.NamaMapel}</span>
+                <span class="mono text-[11px]" style="color: var(--text-muted)">${tg.Deadline}</span>
+              </div>
+              <p class="font-bold text-sm ${isDone ? 'line-through' : ''}">${tg.DetailTugas}</p>
+              <p class="text-xs mt-1" style="color: var(--text-muted)">Guru: ${tg.NamaGuru}</p>
+            </div>
+            ${STATE.role === 'admin' ? `
+              <button onclick="toggleTugasDone('${tg.ID}', ${!isDone})" class="w-full py-1.5 rounded-lg text-xs font-bold border transition ${isDone ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : 'hover:bg-blue-500/10'}" style="border-color: var(--border-color)">
+                ${isDone ? '✓ Selesai Dikerjakan' : 'Tandai Selesai'}
+              </button>
+            ` : `<span class="text-[11px] font-bold ${isDone ? 'text-emerald-400' : 'text-amber-400'}">${isDone ? '✓ Selesai' : '⏳ Belum Selesai'}</span>`}
+          </div>`;
+      });
+    }
+
+    async function toggleTugasDone(id, nextState) {
+      const tg = STATE.data.tugas.find(x => x.ID === id);
+      if (!tg) return;
+      tg.Selesai = nextState ? 'Selesai' : 'Belum';
+      renderDashboardTugas();
+      renderSchoolSchedules();
+      await callBackend({ action: 'saveRecord', table: 'Tugas', pin: 'FT', record: tg });
+    }
+
+    // =========================================================================
+    // 2f & 2j. DAFTAR AGENDA URUT PRIORITAS (DINAS > KHUSUS > UMUM) & JATUH TEMPO
+    // =========================================================================
+    function getSortedActiveAgendas(now = new Date()) {
+      const prioRank = { 'DINAS': 1, 'KHUSUS': 2, 'UMUM': 3 };
+      return [...STATE.data.agenda].sort((a, b) => {
+        // Selesai diletakkan di bawah
+        const aDone = a.Status === 'Selesai' ? 1 : 0;
+        const bDone = b.Status === 'Selesai' ? 1 : 0;
+        if (aDone !== bDone) return aDone - bDone;
+
+        // Prioritas DINAS > KHUSUS > UMUM
+        const pA = prioRank[String(a.Prioritas || '').toUpperCase()] || 9;
+        const pB = prioRank[String(b.Prioritas || '').toUpperCase()] || 9;
+        if (pA !== pB) return pA - pB;
+
+        // Urut Jatuh Tempo terdekat
+        const dA = parseDateTimeSafe(a.JatuhTempo)?.getTime() || Number.MAX_SAFE_INTEGER;
+        const dB = parseDateTimeSafe(b.JatuhTempo)?.getTime() || Number.MAX_SAFE_INTEGER;
+        return dA - dB;
+      });
+    }
+
+    function renderDashboardAgenda() {
+      const container = document.getElementById('dashboard-agenda-list');
+      container.innerHTML = '';
+
+      const sorted = getSortedActiveAgendas();
+      if (sorted.length === 0) {
+        container.innerHTML = `<div class="p-5 text-center rounded-xl border border-dashed text-xs" style="border-color: var(--border-color); color: var(--text-muted)">Belum ada jadwal agenda tersimpan.</div>`;
+        return;
+      }
+
+      sorted.forEach(ag => {
+        const p = String(ag.Prioritas || 'UMUM').toUpperCase();
+        const badgeStyle = p === 'DINAS'
+          ? 'bg-rose-500/20 text-rose-400 border-rose-500/40'
+          : p === 'KHUSUS'
+            ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+            : 'bg-blue-500/20 text-blue-400 border-blue-500/40';
+
+        const statusBadge = ag.Status === 'Selesai'
+          ? 'bg-emerald-500/20 text-emerald-400'
+          : ag.Status === 'Disposisi'
+            ? 'bg-purple-500/20 text-purple-400'
+            : 'bg-sky-500/20 text-sky-400';
+
+        container.innerHTML += `
+          <div class="p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${ag.Status === 'Selesai' ? 'opacity-65' : ''}" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold border ${badgeStyle}">${p}</span>
+                <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold ${statusBadge}">${ag.Status}${ag.DisposisiKepada ? ' → ' + ag.DisposisiKepada : ''}</span>
+                <span class="text-[11px]" style="color: var(--text-muted)">• ${ag.Durasi || 'Sesuai Jam'}</span>
+              </div>
+              <h4 class="font-extrabold text-sm sm:text-base">${ag.Judul}</h4>
+              <p class="text-xs" style="color: var(--text-secondary)">
+                📍 <strong>${ag.Lokasi}</strong> &nbsp;|&nbsp; ⏰ Jatuh Tempo: <span class="mono font-semibold">${ag.JatuhTempo}</span>
+                ${ag.TamuKhusus ? `&nbsp;|&nbsp; 🎖️ Tamu: <strong>${ag.TamuKhusus}</strong>` : ''}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${ag.UndanganPDF ? `<a href="${ag.UndanganPDF}" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/40 text-xs font-bold flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Undangan PDF</a>` : ''}
+            </div>
+          </div>`;
+      });
+    }
+
+    // =========================================================================
+    // CRUD HANDLER: 3. AGENDA, 4. PELAJARAN, 5. UJIAN, 6. TUGAS, 9. SURAT
+    // =========================================================================
+    function toggleDisposisiField() {
+      const val = document.getElementById('agenda-status').value;
+      document.getElementById('disposisi-wrapper').classList.toggle('hidden', val !== 'Disposisi');
+    }
+
+    async function submitAgendaForm(e) {
+      e.preventDefault();
+      let pdfUrl = document.getElementById('agenda-pdf-existing-url').value;
+      const fileInput = document.getElementById('agenda-pdf-file');
+      if (fileInput.files && fileInput.files[0]) {
+        const file = fileInput.files[0];
+        const base64 = await readFileAsBase64(file);
+        const upRes = await callBackend({ action: 'uploadUndanganPdf', fileName: file.name, base64Data: base64 });
+        if (upRes && upRes.url) pdfUrl = upRes.url;
+      }
+
+      const rawJt = document.getElementById('agenda-jatuh-tempo').value.replace('T', ' ');
+      const record = {
+        ID: document.getElementById('agenda-id').value || '',
+        Judul: document.getElementById('agenda-judul').value.trim(),
+        TanggalMasuk: document.getElementById('agenda-tanggal-masuk').value,
+        Lokasi: document.getElementById('agenda-lokasi').value.trim(),
+        JatuhTempo: rawJt,
+        Durasi: document.getElementById('agenda-durasi').value,
+        Prioritas: document.getElementById('agenda-prioritas').value,
+        Status: document.getElementById('agenda-status').value,
+        DisposisiKepada: document.getElementById('agenda-status').value === 'Disposisi' ? document.getElementById('agenda-disposisi').value.trim() : '',
+        TamuKhusus: document.getElementById('agenda-tamu').value.trim(),
+        UndanganPDF: pdfUrl
+      };
+
+      const res = await callBackend({ action: 'saveRecord', table: 'Agenda', pin: STATE.verifiedPin || 'FT', record });
+      if (res.status === 'success') {
+        resetAgendaForm();
+        await syncAllData(true);
+        alert('Agenda berhasil disimpan ke Google Spreadsheet!');
+      } else {
+        alert('Gagal menyimpan: ' + res.message);
+      }
+    }
+
+    function editAgenda(id) {
+      const ag = STATE.data.agenda.find(x => x.ID === id);
+      if (!ag) return;
+      document.getElementById('agenda-form-title').textContent = 'Edit Jadwal Agenda';
+      document.getElementById('agenda-id').value = ag.ID;
+      document.getElementById('agenda-judul').value = ag.Judul;
+      document.getElementById('agenda-tanggal-masuk').value = ag.TanggalMasuk || '';
+      document.getElementById('agenda-lokasi').value = ag.Lokasi;
+      document.getElementById('agenda-jatuh-tempo').value = String(ag.JatuhTempo || '').replace(' ', 'T').slice(0, 16);
+      document.getElementById('agenda-durasi').value = ag.Durasi || 'Sesuai Jam';
+      document.getElementById('agenda-prioritas').value = ag.Prioritas || 'UMUM';
+      document.getElementById('agenda-status').value = ag.Status || 'Agendakan';
+      toggleDisposisiField();
+      document.getElementById('agenda-disposisi').value = ag.DisposisiKepada || '';
+      document.getElementById('agenda-tamu').value = ag.TamuKhusus || '';
+      document.getElementById('agenda-pdf-existing-url').value = ag.UndanganPDF || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetAgendaForm() {
+      document.getElementById('agenda-form-title').textContent = 'Input Jadwal Agenda Baru';
+      document.getElementById('agenda-id').value = '';
+      document.getElementById('agenda-judul').value = '';
+      document.getElementById('agenda-tanggal-masuk').value = '';
+      document.getElementById('agenda-lokasi').value = '';
+      document.getElementById('agenda-jatuh-tempo').value = '';
+      document.getElementById('agenda-durasi').value = 'Sesuai Jam';
+      document.getElementById('agenda-prioritas').value = 'DINAS';
+      document.getElementById('agenda-status').value = 'Agendakan';
+      toggleDisposisiField();
+      document.getElementById('agenda-disposisi').value = '';
+      document.getElementById('agenda-tamu').value = '';
+      document.getElementById('agenda-pdf-file').value = '';
+      document.getElementById('agenda-pdf-existing-url').value = '';
+    }
+
+    async function deleteRecordItem(table, id) {
+      if (!confirm('Yakin ingin menghapus data ini dari Google Spreadsheet?')) return;
+      const res = await callBackend({ action: 'deleteRecord', table, id, pin: STATE.verifiedPin || 'FT' });
+      if (res.status === 'success') {
+        await syncAllData(true);
+      } else {
+        alert('Gagal menghapus: ' + res.message);
+      }
+    }
+
+    // --- 4. PELAJARAN ---
+    async function submitPelajaranForm(e) {
+      e.preventDefault();
+      const record = {
+        ID: document.getElementById('pelajaran-id').value || '',
+        NamaMapel: document.getElementById('pelajaran-mapel').value.trim(),
+        NamaGuru: document.getElementById('pelajaran-guru').value.trim(),
+        Hari: document.getElementById('pelajaran-hari').value,
+        WaktuMulai: document.getElementById('pelajaran-mulai').value,
+        WaktuSelesai: document.getElementById('pelajaran-selesai').value
+      };
+      const res = await callBackend({ action: 'saveRecord', table: 'Pelajaran', pin: STATE.verifiedPin || 'FT', record });
+      if (res.status === 'success') {
+        resetPelajaranForm();
+        await syncAllData(true);
+      }
+    }
+
+    function editPelajaran(id) {
+      const p = STATE.data.pelajaran.find(x => x.ID === id);
+      if (!p) return;
+      document.getElementById('pelajaran-form-title').textContent = 'Edit Jadwal Pelajaran';
+      document.getElementById('pelajaran-id').value = p.ID;
+      document.getElementById('pelajaran-mapel').value = p.NamaMapel;
+      document.getElementById('pelajaran-guru').value = p.NamaGuru;
+      document.getElementById('pelajaran-hari').value = p.Hari;
+      document.getElementById('pelajaran-mulai').value = p.WaktuMulai.padStart(5, '0');
+      document.getElementById('pelajaran-selesai').value = p.WaktuSelesai.padStart(5, '0');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetPelajaranForm() {
+      document.getElementById('pelajaran-form-title').textContent = 'Input Jadwal Pelajaran';
+      document.getElementById('pelajaran-id').value = '';
+      document.getElementById('pelajaran-mapel').value = '';
+      document.getElementById('pelajaran-guru').value = '';
+      document.getElementById('pelajaran-mulai').value = '';
+      document.getElementById('pelajaran-selesai').value = '';
+    }
+
+    // --- 5. UJIAN ---
+    async function submitUjianForm(e) {
+      e.preventDefault();
+      const record = {
+        ID: document.getElementById('ujian-id').value || '',
+        Hari: document.getElementById('ujian-hari').value,
+        Jam: document.getElementById('ujian-jam').value.trim(),
+        NamaMapel: document.getElementById('ujian-mapel').value.trim(),
+        StatusAktif: document.getElementById('ujian-status').value
+      };
+      const res = await callBackend({ action: 'saveRecord', table: 'Ujian', pin: STATE.verifiedPin || 'FT', record });
+      if (res.status === 'success') {
+        resetUjianForm();
+        await syncAllData(true);
+      }
+    }
+
+    async function toggleUjianStatus(id) {
+      const u = STATE.data.ujian.find(x => x.ID === id);
+      if (!u) return;
+      u.StatusAktif = u.StatusAktif === 'Aktif' ? 'Non Aktif' : 'Aktif';
+      await callBackend({ action: 'saveRecord', table: 'Ujian', pin: STATE.verifiedPin || 'FT', record: u });
+      await syncAllData(true);
+    }
+
+    function editUjian(id) {
+      const u = STATE.data.ujian.find(x => x.ID === id);
+      if (!u) return;
+      document.getElementById('ujian-form-title').textContent = 'Edit Jadwal Ujian';
+      document.getElementById('ujian-id').value = u.ID;
+      document.getElementById('ujian-hari').value = u.Hari;
+      document.getElementById('ujian-jam').value = u.Jam;
+      document.getElementById('ujian-mapel').value = u.NamaMapel;
+      document.getElementById('ujian-status').value = u.StatusAktif;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetUjianForm() {
+      document.getElementById('ujian-form-title').textContent = 'Input Jadwal Ujian';
+      document.getElementById('ujian-id').value = '';
+      document.getElementById('ujian-jam').value = '';
+      document.getElementById('ujian-mapel').value = '';
+      document.getElementById('ujian-status').value = 'Aktif';
+    }
+
+    // --- 6. TUGAS ---
+    async function submitTugasForm(e) {
+      e.preventDefault();
+      const record = {
+        ID: document.getElementById('tugas-id').value || '',
+        Deadline: document.getElementById('tugas-deadline').value.replace('T', ' '),
+        NamaMapel: document.getElementById('tugas-mapel').value.trim(),
+        NamaGuru: document.getElementById('tugas-guru').value.trim(),
+        DetailTugas: document.getElementById('tugas-detail').value.trim(),
+        Selesai: 'Belum'
+      };
+      const res = await callBackend({ action: 'saveRecord', table: 'Tugas', pin: STATE.verifiedPin || 'FT', record });
+      if (res.status === 'success') {
+        resetTugasForm();
+        await syncAllData(true);
+      }
+    }
+
+    function editTugas(id) {
+      const t = STATE.data.tugas.find(x => x.ID === id);
+      if (!t) return;
+      document.getElementById('tugas-form-title').textContent = 'Edit Tugas Sekolah';
+      document.getElementById('tugas-id').value = t.ID;
+      document.getElementById('tugas-deadline').value = String(t.Deadline || '').replace(' ', 'T').slice(0, 16);
+      document.getElementById('tugas-mapel').value = t.NamaMapel;
+      document.getElementById('tugas-guru').value = t.NamaGuru;
+      document.getElementById('tugas-detail').value = t.DetailTugas;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetTugasForm() {
+      document.getElementById('tugas-form-title').textContent = 'Input Tugas Sekolah';
+      document.getElementById('tugas-id').value = '';
+      document.getElementById('tugas-deadline').value = '';
+      document.getElementById('tugas-mapel').value = '';
+      document.getElementById('tugas-guru').value = '';
+      document.getElementById('tugas-detail').value = '';
+    }
+
+    // --- 9. SURAT TER-TTE ---
+    async function submitSuratForm(e) {
+      e.preventDefault();
+      const record = {
+        ID: document.getElementById('surat-id').value || '',
+        NomorSurat: document.getElementById('surat-nomor').value.trim(),
+        Perihal: document.getElementById('surat-perihal').value.trim(),
+        TanggalSurat: document.getElementById('surat-tanggal').value,
+        TokenTTE: document.getElementById('surat-token').value.trim().toUpperCase()
+      };
+      const res = await callBackend({ action: 'saveRecord', table: 'Surat', pin: STATE.verifiedPin || 'FT', record });
+      if (res.status === 'success') {
+        resetSuratForm();
+        await syncAllData(true);
+      }
+    }
+
+    function editSurat(id) {
+      const s = STATE.data.surat.find(x => x.ID === id);
+      if (!s) return;
+      document.getElementById('surat-form-title').textContent = 'Edit Surat Ter-TTE';
+      document.getElementById('surat-id').value = s.ID;
+      document.getElementById('surat-nomor').value = s.NomorSurat;
+      document.getElementById('surat-perihal').value = s.Perihal;
+      document.getElementById('surat-tanggal').value = s.TanggalSurat;
+      document.getElementById('surat-token').value = s.TokenTTE;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetSuratForm() {
+      document.getElementById('surat-form-title').textContent = 'Registrasi Surat Ter-TTE';
+      document.getElementById('surat-id').value = '';
+      document.getElementById('surat-nomor').value = '';
+      document.getElementById('surat-perihal').value = '';
+      document.getElementById('surat-tanggal').value = '';
+      document.getElementById('surat-token').value = '';
+    }
+
+    // =========================================================================
+    // RENDER DAFTAR KELOLA ADMIN (EDIT & HAPUS)
+    // =========================================================================
+    function renderAdminLists() {
+      // Agenda
+      const agBox = document.getElementById('admin-agenda-table');
+      agBox.innerHTML = STATE.data.agenda.map(ag => `
+        <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+          <div>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400">${ag.Prioritas} • ${ag.Status}</span>
+            <p class="font-bold text-sm mt-1">${ag.Judul}</p>
+            <p class="text-xs" style="color: var(--text-muted)">${ag.Lokasi} • ${ag.JatuhTempo} (${ag.Durasi || 'Sesuai Jam'})</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="editAgenda('${ag.ID}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">Edit</button>
+            <button onclick="deleteRecordItem('Agenda', '${ag.ID}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold">Hapus</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs opacity-60">Belum ada data agenda.</p>';
+
+      // Pelajaran
+      const pelBox = document.getElementById('admin-pelajaran-list');
+      pelBox.innerHTML = STATE.data.pelajaran.map(p => `
+        <div class="p-3 rounded-xl border flex items-center justify-between gap-2" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+          <div>
+            <p class="font-bold text-sm">${p.Hari} • ${p.NamaMapel}</p>
+            <p class="text-xs" style="color: var(--text-muted)">${p.NamaGuru} (${p.WaktuMulai} - ${p.WaktuSelesai})</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="editPelajaran('${p.ID}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">Edit</button>
+            <button onclick="deleteRecordItem('Pelajaran', '${p.ID}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold">Hapus</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs opacity-60">Belum ada jadwal pelajaran.</p>';
+
+      // Ujian
+      const ujBox = document.getElementById('admin-ujian-list');
+      ujBox.innerHTML = STATE.data.ujian.map(u => `
+        <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+          <div>
+            <p class="font-bold text-sm">${u.Hari} (${u.Jam}) — ${u.NamaMapel}</p>
+            <span class="text-[11px] font-bold ${u.StatusAktif === 'Aktif' ? 'text-emerald-400' : 'text-slate-400'}">Status: ${u.StatusAktif}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="toggleUjianStatus('${u.ID}')" class="px-3 py-1.5 rounded-lg ${u.StatusAktif === 'Aktif' ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-200'} text-xs font-bold">
+              ${u.StatusAktif === 'Aktif' ? 'Aktif' : 'Non Aktif'}
+            </button>
+            <button onclick="editUjian('${u.ID}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">Edit</button>
+            <button onclick="deleteRecordItem('Ujian', '${u.ID}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold">Hapus</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs opacity-60">Belum ada jadwal ujian.</p>';
+
+      // Tugas
+      const tgBox = document.getElementById('admin-tugas-list');
+      tgBox.innerHTML = STATE.data.tugas.map(t => `
+        <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+          <div>
+            <p class="font-bold text-sm">${t.NamaMapel} — ${t.DetailTugas}</p>
+            <p class="text-xs" style="color: var(--text-muted)">Guru: ${t.NamaGuru} • Deadline: ${t.Deadline}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="editTugas('${t.ID}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">Edit</button>
+            <button onclick="deleteRecordItem('Tugas', '${t.ID}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold">Hapus</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs opacity-60">Belum ada tugas tersimpan.</p>';
+
+      // Surat
+      const srtBox = document.getElementById('admin-surat-list');
+      srtBox.innerHTML = STATE.data.surat.map(s => `
+        <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+          <div>
+            <p class="mono font-bold text-xs text-blue-400">${s.NomorSurat}</p>
+            <p class="font-bold text-sm">${s.Perihal}</p>
+            <p class="text-xs" style="color: var(--text-muted)">Tanggal: ${s.TanggalSurat} • Token TTE: <span class="mono font-bold">${s.TokenTTE || '-'}</span></p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="editSurat('${s.ID}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">Edit</button>
+            <button onclick="deleteRecordItem('Surat', '${s.ID}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 text-xs font-bold">Hapus</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs opacity-60">Belum ada surat ter-TTE.</p>';
+
+      // Notulensi
+      const notBox = document.getElementById('notulensi-history-list');
+      notBox.innerHTML = STATE.data.notulensi.map(n => `
+        <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2" style="background-color: var(--bg-card-hover); border-color: var(--border-color)">
+          <div>
+            <p class="mono text-xs text-blue-400 font-bold">${n.NomorSurat || n.ID}</p>
+            <p class="font-bold text-sm">${n.Judul}</p>
+            <p class="text-xs" style="color: var(--text-muted)">Tanggal: ${n.Tanggal} • Token TTE: <span class="mono font-bold">${n.TokenTTE}</span></p>
+          </div>
+          <button onclick="reDownloadNotulensi('${n.ID}')" class="px-3.5 py-2 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/40 text-xs font-bold shrink-0">
+            Download PDF Ulang
+          </button>
+        </div>
+      `).join('') || '<p class="text-xs opacity-60">Belum ada arsip notulensi.</p>';
+    }
+
+    function populateMapelSuggestions() {
+      const dl = document.getElementById('mapel-suggestions');
+      const uniqueMapels = [...new Set(STATE.data.pelajaran.map(p => p.NamaMapel))];
+      dl.innerHTML = uniqueMapels.map(m => `<option value="${m}">`).join('');
+    }
+
+    function populateNotulensiAgendaOptions() {
+      const sel = document.getElementById('notulensi-agenda-ref');
+      sel.innerHTML = '<option value="">-- Umum / Tanpa Referensi Agenda --</option>' +
+        STATE.data.agenda.map(a => `<option value="${a.ID}">${a.Judul} (${a.JatuhTempo})</option>`).join('');
+    }
+
+    // =========================================================================
+    // 7. FITUR NOTULENSI + SIGNATURE PAD + EXPORT PDF SESUAI FORMAT DRIVE
+    // =========================================================================
+    let sigCanvas, sigCtx, isDrawingSig = false;
+
+    function setupSignaturePad() {
+      sigCanvas = document.getElementById('signature-pad');
+      if (!sigCanvas) return;
+      sigCtx = sigCanvas.getContext('2d');
+      sigCtx.strokeStyle = '#0f172a';
+      sigCtx.lineWidth = 2.5;
+      sigCtx.lineCap = 'round';
+
+      const getPos = (e) => {
+        const rect = sigCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (sigCanvas.width / rect.width),
+          y: (clientY - rect.top) * (sigCanvas.height / rect.height)
+        };
+      };
+
+      const start = (e) => { isDrawingSig = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
+      const move = (e) => { if (!isDrawingSig) return; e.preventDefault(); const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); };
+      const end = () => { isDrawingSig = false; };
+
+      sigCanvas.addEventListener('mousedown', start);
+      sigCanvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      sigCanvas.addEventListener('touchstart', start, { passive: false });
+      sigCanvas.addEventListener('touchmove', move, { passive: false });
+      sigCanvas.addEventListener('touchend', end);
+    }
+
+    function clearSignaturePad() {
+      if (sigCtx && sigCanvas) sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+    }
+
+    function openNotulensiSignModal() {
+      const judul = document.getElementById('notulensi-judul').value.trim();
+      const isi = document.getElementById('notulensi-isi').value.trim();
+      if (!judul || !isi) {
+        alert('Harap isi Judul Notulensi dan Isi Notulensi terlebih dahulu sebelum mengunduh PDF.');
+        return;
+      }
+      if (!document.getElementById('notulensi-tanggal').value) {
+        document.getElementById('notulensi-tanggal').value = formatDateYMD(new Date());
+      }
+      document.getElementById('modal-tte-token-preview').textContent = STATE.currentTokenObj.token;
+      document.getElementById('notulensi-sign-modal').classList.remove('hidden');
+    }
+
+    function closeNotulensiSignModal() {
+      document.getElementById('notulensi-sign-modal').classList.add('hidden');
+    }
+
+    async function saveNotulensiOnly() {
+      const judul = document.getElementById('notulensi-judul').value.trim();
+      const isi = document.getElementById('notulensi-isi').value.trim();
+      const tanggal = document.getElementById('notulensi-tanggal').value || formatDateYMD(new Date());
+      if (!judul || !isi) return alert('Judul dan Isi Notulensi wajib diisi.');
+
+      const record = {
+        AgendaID: document.getElementById('notulensi-agenda-ref').value,
+        Judul: judul,
+        Isi: isi,
+        TokenTTE: STATE.currentTokenObj.token,
+        Penandatangan: 'Muhammad Sufyan Fahriza',
+        Jabatan: 'Eselon III (Pejabat Rohis)',
+        Tanggal: tanggal
+      };
+      const res = await callBackend({ action: 'saveRecord', table: 'Notulensi', record });
+      if (res.status === 'success') {
+        await syncAllData(true);
+        alert('Notulensi tersimpan ke Google Spreadsheet!');
+      }
+    }
+
+    async function confirmAndDownloadNotulensiPdf() {
+      const judul = document.getElementById('notulensi-judul').value.trim();
+      const isi = document.getElementById('notulensi-isi').value.trim();
+      const tanggal = document.getElementById('notulensi-tanggal').value || formatDateYMD(new Date());
+      const penandatangan = document.getElementById('notulensi-signer-name').value.trim() || 'Muhammad Sufyan Fahriza';
+      const jabatan = document.getElementById('notulensi-signer-role').value.trim() || 'Eselon III (Pejabat Rohis)';
+      const tokenTte = STATE.currentTokenObj.token;
+      const signatureCanvasDataUrl = sigCanvas.toDataURL('image/png');
+
+      const record = {
+        AgendaID: document.getElementById('notulensi-agenda-ref').value,
+        Judul: judul,
+        Isi: isi,
+        TokenTTE: tokenTte,
+        Penandatangan: penandatangan,
+        Jabatan: jabatan,
+        Tanggal: tanggal
+      };
+
+      const res = await callBackend({ action: 'saveRecord', table: 'Notulensi', record });
+      const nomorOtomatis = (res && res.record && res.record.NomorSurat)
+        ? res.record.NomorSurat
+        : `${String(STATE.data.notulensi.length + 1).padStart(3, '0')}/NOT/MUSAFA/XII/${new Date().getFullYear()}`;
+
+      closeNotulensiSignModal();
+      await generateNotulensiPdfFile({
+        nomor: nomorOtomatis,
+        judul,
+        tanggal,
+        isi,
+        penandatangan,
+        jabatan,
+        tokenTte,
+        signatureDataUrl: signatureCanvasDataUrl
+      });
+      await syncAllData(false);
+    }
+
+    function reDownloadNotulensi(id) {
+      const n = STATE.data.notulensi.find(x => x.ID === id);
+      if (!n) return;
+      generateNotulensiPdfFile({
+        nomor: n.NomorSurat || n.ID,
+        judul: n.Judul,
+        tanggal: n.Tanggal,
+        isi: n.Isi,
+        penandatangan: n.Penandatangan || 'Muhammad Sufyan Fahriza',
+        jabatan: n.Jabatan || 'Eselon III (Pejabat Rohis)',
+        tokenTte: n.TokenTTE || STATE.currentTokenObj.token,
+        signatureDataUrl: ''
+      });
+    }
+
+    /**
+     * Render PDF Presisi Mengikuti Template "Format Notulensi.pdf"
+     */
+    async function generateNotulensiPdfFile(docData) {
+      const sandbox = document.getElementById('pdf-render-sandbox');
+      sandbox.innerHTML = `
+        <div style="padding: 45px 55px; font-family: 'Times New Roman', serif; color: #000; background: #fff; line-height: 1.55;">
+          <!-- KOP SURAT -->
+          <div style="display: flex; align-items: center; gap: 18px; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 20px;">
+            <img src="${LOGO_URL}" crossorigin="anonymous" style="width: 68px; height: 68px; object-fit: cover; border-radius: 8px;" />
+            <div style="flex: 1; text-align: center;">
+              <div style="font-size: 18pt; font-weight: 800; letter-spacing: 1px;">MUSAFA MOBILE</div>
+              <div style="font-size: 11pt; font-weight: 600;">Aplikasi dan Website Penjadwalan dan Managemen Tugas</div>
+            </div>
+          </div>
+
+          <!-- META DATA SURAT SESUAI FORMAT DRIVE -->
+          <table style="width: 100%; font-size: 11.5pt; margin-bottom: 18px; border-collapse: collapse;">
+            <tr><td style="width: 110px; font-weight: bold;">Nomor</td><td style="width: 15px;">:</td><td>${escapeHtml(docData.nomor)}</td></tr>
+            <tr><td style="font-weight: bold;">Perihal</td><td>:</td><td>Notulensi</td></tr>
+            <tr><td style="font-weight: bold;">Judul</td><td>:</td><td><strong>${escapeHtml(docData.judul)}</strong></td></tr>
+            <tr><td style="font-weight: bold;">Tanggal</td><td>:</td><td>${escapeHtml(docData.tanggal)}</td></tr>
+          </table>
+
+          <!-- ISI NOTULENSI -->
+          <div style="font-weight: bold; font-size: 11.5pt; margin-bottom: 6px;">Isi :</div>
+          <div style="font-size: 11.5pt; white-space: pre-wrap; text-align: justify; min-height: 260px; border: 1px solid #cbd5e1; padding: 14px; border-radius: 6px; margin-bottom: 28px;">${escapeHtml(docData.isi)}</div>
+
+          <!-- BLOK PENGESAHAN TTE & QR CODE -->
+          <div style="display: flex; justify-content: flex-end;">
+            <div style="width: 280px; text-align: center;">
+              <div style="font-size: 11pt; margin-bottom: 8px;">Disahkan oleh,</div>
+              <div style="display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0;">
+                <div id="pdf-qr-slot" style="padding: 4px; border: 1px solid #94a3b8; background: #fff;"></div>
+                ${docData.signatureDataUrl ? `<img src="${docData.signatureDataUrl}" style="height: 75px; max-width: 130px; object-fit: contain;" />` : ''}
+              </div>
+              <div style="font-size: 9pt; color: #334155; font-style: italic; margin-bottom: 4px;">TTE sesuai Halaman TTE</div>
+              <div style="font-size: 11.5pt; font-weight: bold; text-decoration: underline;">${escapeHtml(docData.penandatangan)}</div>
+              <div style="font-size: 10pt;">${escapeHtml(docData.jabatan)}</div>
+              <div style="margin-top: 6px; padding: 4px 8px; background: #f1f5f9; border: 1px solid #94a3b8; font-family: monospace; font-size: 10pt; font-weight: bold;">
+                TOKEN : ${escapeHtml(docData.tokenTte)}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const qrSlot = document.getElementById('pdf-qr-slot');
+      new QRCode(qrSlot, {
+        text: `MUSAFA-TTE|TOKEN:${docData.tokenTte}|NOMOR:${docData.nomor}`,
+        width: 84,
+        height: 84,
+        colorDark: '#000000',
+        colorLight: '#ffffff'
+      });
+
+      await new Promise(r => setTimeout(r, 300));
+
+      const opt = {
+        margin: 0,
+        filename: `Notulensi_${docData.judul.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      await html2pdf().set(opt).from(sandbox.firstElementChild).save();
+      sandbox.innerHTML = '';
+    }
+
+    // =========================================================================
+    // 10. SETTING: MODE GELAP/TERANG & UKURAN FONT
+    // =========================================================================
+    function initThemeAndFont() {
+      const savedTheme = localStorage.getItem('musafa_theme') || 'dark';
+      const savedFont = localStorage.getItem('musafa_font') || 'md';
+      setThemeMode(savedTheme);
+      setFontSizeMode(savedFont);
+    }
+
+    function setThemeMode(mode) {
+      document.documentElement.setAttribute('data-theme', mode);
+      localStorage.setItem('musafa_theme', mode);
+      ['dark', 'light'].forEach(m => {
+        const btn = document.getElementById(`btn-theme-${m}`);
+        if (btn) {
+          btn.style.borderColor = m === mode ? '#2563eb' : 'var(--border-color)';
+          btn.style.backgroundColor = m === mode ? 'rgba(37, 99, 235, 0.18)' : 'transparent';
+        }
+      });
+    }
+
+    function setFontSizeMode(sz) {
+      document.documentElement.setAttribute('data-font', sz);
+      localStorage.setItem('musafa_font', sz);
+      ['sm', 'md', 'lg'].forEach(s => {
+        const btn = document.getElementById(`btn-font-${s}`);
+        if (btn) {
+          btn.style.borderColor = s === sz ? '#2563eb' : 'var(--border-color)';
+          btn.style.backgroundColor = s === sz ? 'rgba(37, 99, 235, 0.18)' : 'transparent';
+        }
+      });
+    }
+
+    // =========================================================================
+    // HELPER UTILITAS TANGGAL & KEAMANAN HTML
+    // =========================================================================
+    function formatDateYMD(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseDateTimeSafe(str) {
+      if (!str) return null;
+      const cleaned = String(str).trim().replace(' ', 'T');
+      const d = new Date(cleaned);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
